@@ -132,43 +132,43 @@ predictions <- predict(mod, ahead = 1:4, LPL = TRUE, Y_obs = test)
 #> 'stable=TRUE': Calling 'stable_bvar()' to discard those posterior
 #>           draws that do not fulfill the stable criterion.
 #> 
-#> 552/1000 stable posterior draws remaining for prediction!
+#> 490/1000 stable posterior draws remaining for prediction!
 
 # Summary
 summary(predictions)
 #> 
 #> LPL:
 #>   t+1   t+2   t+3   t+4 
-#> 4.234 9.586 9.057 6.262 
+#> 3.295 8.963 8.848 6.618 
 #> 
 #> Marginal univariate LPLs:
-#>       GDPC1 CPIAUCSL FEDFUNDS
-#> t+1 -0.6468   0.5340    3.592
-#> t+2  2.7997   2.8042    3.416
-#> t+3  2.8024   2.5535    3.322
-#> t+4  2.8997   0.6063    3.277
+#>      GDPC1 CPIAUCSL FEDFUNDS
+#> t+1 -1.208   0.4945    3.705
+#> t+2  2.811   2.7032    3.380
+#> t+3  2.986   2.5687    3.225
+#> t+4  3.086   0.4691    3.077
 #> 
 #> Prediction quantiles:
 #> , , GDPC1
 #> 
-#>          t+1       t+2       t+3       t+4
-#> 5%  -0.07360 -0.044123 -0.025555 -0.024188
-#> 50% -0.01864  0.001661  0.005585  0.007187
-#> 95%  0.05851  0.056716  0.040457  0.041119
+#>          t+1        t+2       t+3       t+4
+#> 5%  -0.06271 -0.0358741 -0.025896 -0.021977
+#> 50% -0.01847  0.0003222  0.007422  0.007056
+#> 95%  0.03786  0.0396699  0.042156  0.041783
 #> 
 #> , , CPIAUCSL
 #> 
-#>           t+1      t+2       t+3        t+4
-#> 5%  -0.018125 -0.01744 -0.015966 -0.0170495
-#> 50% -0.006756 -0.00406 -0.001766 -0.0003074
-#> 95%  0.003689  0.00796  0.011154  0.0115700
+#>           t+1       t+2       t+3       t+4
+#> 5%  -0.018501 -0.018386 -0.016577 -0.013903
+#> 50% -0.008211 -0.005274 -0.002744 -0.001245
+#> 95%  0.003095  0.006904  0.010319  0.010655
 #> 
 #> , , FEDFUNDS
 #> 
 #>           t+1       t+2       t+3       t+4
-#> 5%  -0.016168 -0.024425 -0.029679 -0.036915
-#> 50% -0.004118 -0.004735 -0.005671 -0.004132
-#> 95%  0.009494  0.013771  0.020476  0.024615
+#> 5%  -0.017187 -0.029766 -0.035690 -0.046158
+#> 50% -0.002658 -0.003953 -0.004949 -0.005525
+#> 95%  0.014293  0.020864  0.026225  0.028602
 #> 
 
 # Visualize via fan-charts
@@ -182,9 +182,9 @@ predictions <- predict(mod, ahead = 1:4, LPL = TRUE, Y_obs = test, LPL_VoI = c("
 #> 'stable=TRUE': Calling 'stable_bvar()' to discard those posterior
 #>           draws that do not fulfill the stable criterion.
 #> 
-#> 552/1000 stable posterior draws remaining for prediction!
+#> 490/1000 stable posterior draws remaining for prediction!
 predictions$LPL_VoI
 #>      t+1      t+2      t+3      t+4 
-#> 2.752971 6.625609 6.435607 6.326910 
+#> 2.405161 6.277865 6.228728 6.194043 
 # }
 ```

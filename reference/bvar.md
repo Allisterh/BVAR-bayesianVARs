@@ -16,9 +16,9 @@ bvar(
   prior_phi = specify_prior_phi(data = data, lags = lags, prior = "HS"),
   prior_sigma = specify_prior_sigma(data = data, type = "factor", quiet = TRUE),
   sv_keep = "last",
+  expert_huge = FALSE,
   quiet = FALSE,
-  startvals = list(),
-  expert = list()
+  startvals = list()
 )
 ```
 
@@ -72,6 +72,12 @@ bvar(
   the default, only draws for the very last log-variance \\h_T\\ are
   stored.
 
+- expert_huge:
+
+  logical value indicating whether to use a specific algorithm for huge
+  VARs. Only possible if a factor structure for the errors is specified.
+  See section MCMC algorithm below for more details.
+
 - quiet:
 
   logical value indicating whether information about the progress during
@@ -80,10 +86,6 @@ bvar(
 - startvals:
 
   optional list with starting values.
-
-- expert:
-
-  optional list with expert settings.
 
 ## Value
 
@@ -190,8 +192,13 @@ autoregressive processes \\h\_{it}\sim N(\mu_i +
 
 To sample efficiently the reduced-form VAR coefficients assuming a
 **factor structure for the errors**, the equation per equation algorithm
-in Kastner & Huber (2020) is implemented. All parameters and latent
-variables associated with the factor-structure are sampled using package
+in Kastner & Huber (2020) is implemented. The factor structure has the
+advantage that an algorithm for sampling from high-dimensional Gaussian
+distributions can be exploited by setting `expert_huge = TRUE`. However,
+this speeds up computations only if \\K \> T\\, i.e. the number of
+coefficients per equations exceeds the number of observations. All
+parameters and latent variables associated with the factor-structure are
+sampled using package
 [`factorstochvol-package`](https://rdrr.io/pkg/factorstochvol/man/factorstochvol-package.html)'s
 function `update_fsv` callable on the C-level only.
 
@@ -202,7 +209,8 @@ and latent variables are sampled using package
 [`stochvol`](https://gregorkastner.github.io/stochvol/reference/stochvol-package.html)'s
 [`update_fast_sv`](https://gregorkastner.github.io/stochvol/reference/update_fast_sv.html)
 function. The precision parameters, i.e. the free off-diagonal elements
-in \\\boldsymbol{U}\\, are sampled as in Cogley and Sargent (2005).
+in \\\boldsymbol{U}\\, can be sampled using Bayesian linear regression
+methods, see Cogley and Sargent (2005).
 
 ## References
 
@@ -282,27 +290,27 @@ summary(mod)
 #> 
 #> Posterior median of reduced-form coefficients:
 #>              GDPC1 CPIAUCSL FEDFUNDS
-#> GDPC1.l1     0.153   -0.003    0.020
-#> CPIAUCSL.l1 -0.098    0.607   -0.001
-#> FEDFUNDS.l1  0.014    0.043    1.001
-#> intercept    0.006    0.001    0.000
+#> GDPC1.l1     0.156   -0.006    0.024
+#> CPIAUCSL.l1 -0.156    0.595    0.000
+#> FEDFUNDS.l1  0.022    0.046    1.001
+#> intercept    0.007    0.001    0.000
 #> 
 #> Posterior interquartile range of of reduced-form coefficients:
 #>             GDPC1 CPIAUCSL FEDFUNDS
-#> GDPC1.l1    0.111    0.028    0.018
-#> CPIAUCSL.l1 0.140    0.086    0.017
-#> FEDFUNDS.l1 0.020    0.014    0.008
+#> GDPC1.l1    0.110    0.029    0.022
+#> CPIAUCSL.l1 0.161    0.089    0.029
+#> FEDFUNDS.l1 0.022    0.014    0.007
 #> intercept   0.001    0.001    0.000
 #> 
 #> Posterior median of factor loadings:
 #>          factor1
-#> GDPC1      0.000
+#> GDPC1      0.001
 #> CPIAUCSL   0.000
-#> FEDFUNDS   0.001
+#> FEDFUNDS   0.003
 #> 
 #> Posterior interquartile range of factor loadings:
 #>          factor1
 #> GDPC1      0.000
 #> CPIAUCSL   0.000
-#> FEDFUNDS   0.001
+#> FEDFUNDS   0.002
 ```

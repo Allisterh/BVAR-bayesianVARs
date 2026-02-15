@@ -1,6 +1,8 @@
-# Posterior heatmaps for VAR coefficients or variance-covariance matrices
+# Posterior heatmaps for matrix valued parameters
 
-Posterior heatmaps for VAR coefficients or variance-covariance matrices
+`posterior_heatmap()` generates a heatmap for draws of matrix values
+parameters visualizing point wise summaries, such as mean, median,
+variance, standard deviation, interquartile range etc. etc.
 
 ## Usage
 
@@ -9,13 +11,19 @@ posterior_heatmap(
   x,
   FUN,
   ...,
+  transpose = FALSE,
   colorbar = TRUE,
+  colorbar_width = 0.1,
+  gap_width = 0.25,
   xlabels = NULL,
   ylabels = NULL,
   add_numbers = FALSE,
   zlim = NULL,
   colspace = NULL,
+  border_color = NA,
+  zero_color = NA,
   main = "",
+  detect_lags = TRUE,
   cex.axis = 0.75,
   cex.colbar = 1,
   cex.numbers = 1,
@@ -41,23 +49,37 @@ posterior_heatmap(
 
   optional arguments to `FUN`.
 
+- transpose:
+
+  logical indicating whether to transpose the matrix or not, i.e.
+  whether to plot an \\a \times b\\ or an \\b \times a\\ matrix. Default
+  is `FALSE`.
+
 - colorbar:
 
   logical indicating whether to display a colorbar or not. Default is
   `TRUE`.
 
+- colorbar_width:
+
+  numeric. A value between 0 and 1 indicating the proportion of the
+  width of the plot for the colorbar.
+
+- gap_width:
+
+  numeric. A value between 0 and 1 indicating the width of the gap
+  between the heatmap and the colorbar. The width is computed as
+  `gap_width*colorbar_width`.
+
 - xlabels:
 
-  `ylabels=NULL`, the default, indicates that the names of the dependent
-  variables will be displayed. `ylabels=""` indicates that no ylabels
-  will be displayed.
+  `ylabels=NULL`, the default, indicates that `colnames(x)` will be
+  displayed. `ylabels=""` indicates that no ylabels will be displayed.
 
 - ylabels:
 
-  `xlabels=NULL`, the default, indicates that the labels of all
-  covariables (the lagged values of the dependent variables) will be
-  displayed. `xlabels="lags"` indicates that only the lags will be
-  marked. `xlabels=""` indicates that no ylabels are displayed.
+  `xlabels=NULL`, the default, indicates that `rownames(x)` will be
+  displayed. `xlabels=""` indicates that no ylabels are displayed.
 
 - add_numbers:
 
@@ -73,11 +95,32 @@ posterior_heatmap(
 
 - colspace:
 
-  Optional argument.
+  Optional argument indicating the color palette to be used. If not
+  specified,
+  [`colorspace::diverge_hcl()`](https://colorspace.R-Forge.R-project.org/reference/hcl_palettes.html)
+  will be used, or, if `FUN` returns only positive values
+  [`colorspace::sequential_hcl()`](https://colorspace.R-Forge.R-project.org/reference/hcl_palettes.html).
+  See below for a more detailed description of the default usage.
+
+- border_color:
+
+  The color of the rectangles borders. If not specified no borders will
+  be displayed.
+
+- zero_color:
+
+  The color of exact zero elements. By default this is not specified and
+  then will depend on `colspace`.
 
 - main:
 
   main title for the plot.
+
+- detect_lags:
+
+  logical. If `class(x)` is "bayesianVARs_coef", then `detect_lags=TRUE`
+  will separate the sub matrices corresponding to the lags with black
+  lines.
 
 - cex.axis:
 
@@ -102,6 +145,15 @@ posterior_heatmap(
 
 Returns `x` invisibly.
 
+## Details
+
+### colspace
+
+If not specified either
+`colorspace::diverge_hcl(1001, alpha = alpha, palette = "Blue-Red")` or
+`colorspace::sequential_hcl(1001, alpha = alpha, rev = TRUE, palette = "Reds 2")`
+will be used.
+
 ## See also
 
 Other plotting
@@ -123,7 +175,7 @@ mod <- bvar(100*data, sv_keep = "all", quiet = TRUE)
 phi_post <- coef(mod)
 
 # Visualize posterior median of VAR coefficients
-posterior_heatmap(phi_post, median)
+posterior_heatmap(phi_post, median, detect_lags = TRUE, border_color = rgb(0, 0, 0, alpha = 0.2))
 
 
 # Extract posterior draws of variance-covariance matrices (for each point in time)
