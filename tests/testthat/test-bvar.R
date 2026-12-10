@@ -225,6 +225,32 @@ test_that("setup sigma factor", {
   
 })
 
+test_that("VAR(0) with deterministic regressors", {
+  y <- 100*usmacro_growth[1:15,c("GDPC1","CPIAUCSL","FEDFUNDS")]
+  deterministic <- expand.grid(intercept = c(FALSE, TRUE), trend = c(FALSE, TRUE),
+                               season = c(FALSE, TRUE))
+  deterministic <- deterministic[rowSums(deterministic) > 0,]
+  for(r in seq_len(nrow(deterministic))) {
+    prior_intercept <- if(deterministic[["intercept"]][r]) 10 else FALSE
+    prior_trend <- if(deterministic[["trend"]][r]) 10 else FALSE
+    prior_season <- if(deterministic[["season"]][r]) 10 else FALSE
+    season <- if(deterministic[["season"]][r]) 4 else NULL
+    mod <- bvar(y, lags = 0L, draws = 10L, burnin = 0, 
+                prior_intercept = prior_intercept, prior_trend = prior_trend,
+                season = season, prior_season = prior_season, quiet = TRUE)
+    if(deterministic[["intercept"]][r]) {
+      expect_identical(anyDuplicated(mod[["PHI"]]["intercept",,]), 0L)
+    }
+    if(deterministic[["trend"]][r]) {
+      expect_identical(anyDuplicated(mod[["PHI"]]["trend",,]), 0L)
+    }
+    if(deterministic[["season"]][r]) {
+      expect_identical(anyDuplicated(mod[["PHI"]][tail(seq_len(nrow(mod[["PHI"]])), 
+                                                       season - base::isTRUE((deterministic[["intercept"]][r]))),,]), 0L)
+    }
+  }
+})
+
 test_that("flat prior cholesky", {
   data <- usmacro_growth[,c("GDPC1","CPIAUCSL","FEDFUNDS")]
   phi <- specify_prior_phi(data = data, lags = 2L, prior = "normal",
