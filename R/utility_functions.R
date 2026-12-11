@@ -758,10 +758,8 @@ validate_baysesianVARs_prior_sigma <- function(x) {
 #'\phi_i(h_{i,t-1}-\mu_i),\sigma_i^2)} for \eqn{i=1,\dots,M} and
 #'\eqn{h_{M+j,t}\sim N(\phi_ih_{M+j,t-1},\sigma_{M+j}^2)} for \eqn{j=1,\dots,r}.
 #'
-#'@param data Optional. Data matrix (can be a time series object). Each of
-#'  \eqn{M} columns is assumed to contain a single time-series of length
-#'  \eqn{T}.
-#'@param M positive integer indicating the number of time-series of the VAR.
+#'@param data Either single integer indicating the number of endogenous
+#'  variables, or data matrix with observations of one variable per column.
 #'@param type character, one of `"factor"` (the default) or `"cholesky"`,
 #'  indicating which decomposition to be applied to the covariance-matrix.
 #'@param factor_factors Number of latent factors to be estimated. Only required
@@ -999,8 +997,7 @@ validate_baysesianVARs_prior_sigma <- function(x) {
 #' # Estimate model with your prior configuration of choice
 #' mod <- bvar(data, prior_sigma = sigma_factor_cng_sv, quiet = TRUE)
 #'}
-specify_prior_sigma <- function(data=NULL,
-                                M = ncol(data),
+specify_prior_sigma <- function(data,
                                 type = c("factor", "cholesky"),
                                 factor_factors = 1L,
                                 factor_restrict = c("none", "upper"),
@@ -1042,23 +1039,22 @@ specify_prior_sigma <- function(data=NULL,
 
   prior_sigma_cpp <- new_baysesianVARs_prior_sigma_cpp()
 
-  if(is.null(data) & !is.numeric(M)){
-    stop("Either provide 'data', the data for the VAR to be estimated, or 'M', the dimensionality of the data (number of time series)!")
+  if(is.numeric(data) & (length(data) == 1L | is.matrix(data))){
+    if(length(data) == 1L) {
+      M <- as.integer(data)
+    } else {
+      M <- ncol(data)
+    }
+  } else {
+    stop("'data' must be either a single integer or a numeric matrix!")
   }
 
   if(M<2 | M%%1!=0){
-    stop("Argument 'M' must be an integer greater or equal to 2.")
+    stop("'data' must be either a single integer >= 2 or a numeric matrix with at least 2 columns!")
   }
   M <- as.integer(M)
   # note to myself: in case of factor_priorfacloadtype == "normal" factor_starttau2 collects the fixed prior variances (hence a prior specification)
   general_settings <- list(M = M, factor_starttau2 =  matrix(as.numeric(NA), 1,1))
-
-  if(!is.null(data)){
-    if(ncol(data) != M){
-      warning(paste0("Argument 'M' does not coincide with 'ncol(data)'. Setting M=", ncol(data),"!"))
-      M <- ncol(data)
-    }
-  }
 
   optionals <- list(...)
   if(length(optionals)>0){
@@ -1859,10 +1855,8 @@ validate_baysesianVARs_prior_phi <- function(x) {
 #'eigenvalues of the companion form matrix lie inside the unit circle, i.e. have
 #'modulus less than 1, see Lütkepohl (2005).
 #'
-#'@param data Optional. Data matrix (can be a time series object). Each of
-#'  \eqn{M} columns is assumed to contain a single time-series of length
-#'  \eqn{T}.
-#'@param M positive integer indicating the number of time-series of the VAR.
+#'@param data Either single integer indicating the number of endogenous
+#'  variables, or data matrix with observations of one variable per column.
 #'@param lags positive integer indicating the order of the VAR, i.e. the number
 #'  of lags of the dependent variables included as predictors.
 #'@param prior character, one of \code{"HS"}, \code{"R2D2"}, `"NG"`,
@@ -1879,6 +1873,9 @@ validate_baysesianVARs_prior_phi <- function(x) {
 #'  'stable' parameter space, see 'Details'. If `stable=TRUE`, the prior assigns
 #'  zero support to parameter values that fail the stability criterion, and
 #'  corresponding draws are rejected.
+#'@param exogen Optional. For a VAR with exogenous variables `exogen` is either
+#'  a single integer indicating the number of exogenous variables, or the data
+#'  matrix with observations of one variable per column.
 #'@param DL_a (Single) positive real number. The value is interpreted as the
 #'  concentration parameter for the local scales. Smaller values enforce heavier
 #'  shrinkage. If the argument \code{global_grouping} specifies e.g. \code{k}
@@ -1972,8 +1969,8 @@ validate_baysesianVARs_prior_phi <- function(x) {
 #'  with Bayesian VARs: Sparse or dense? It depends! \emph{International Journal
 #'  of Forecasting}. \doi{10.1016/j.ijforecast.2025.02.001}.
 #'@references Lütkepohl, H. (2005). Stable Vector Autoregressive Processes. In:
-#'   New Introduction to Multiple Time Series Analysis. Springer, Berlin,
-#'   Heidelberg. \doi{doi.org/10.1007/978-3-540-27752-1_2}.
+#'  New Introduction to Multiple Time Series Analysis. Springer, Berlin,
+#'  Heidelberg. \doi{doi.org/10.1007/978-3-540-27752-1_2}.
 #'
 #'@return A `baysianVARs_prior_phi`-object.
 #'@export
@@ -2002,12 +1999,12 @@ validate_baysesianVARs_prior_phi <- function(x) {
 #' # Estimate model with your prior configuration of choice
 #' mod <- bvar(data, lags = 2L, prior_phi = phi_hs_sg, quiet = TRUE)
 #'}
-specify_prior_phi <- function(data = NULL,
-                              M = ncol(data),
+specify_prior_phi <- function(data,
                               lags = 1L,
                               prior = "HS",
                               priormean = 0,
                               stable = FALSE,
+                              exogen = NULL,
                               DL_a = "1/K",
                               R2D2_a = 0.1, R2D2_b = 0.5,
                               NG_a = 0.1, NG_b = 1, NG_c = 1,
@@ -2026,18 +2023,32 @@ specify_prior_phi <- function(data = NULL,
   if(!(prior %in% c("DL", "HMP", "SSVS", "normal", "R2D2", "SL", "HS", "NG")) & (lags > 0L)){
     stop("Argument 'prior' must be one of 'DL', 'HS', 'NG', 'SSVS', 'HMP' or 'normal'.")
   }
-
-  if(is.null(data) & is.null(M)){
-    stop("Both 'data' and 'M' are missing! (One of them has to be specified.)")
-  }
-  if(!is.null(data) & (!identical(ncol(data), as.integer(M)))){
-    M <- ncol(data)
-    warning(paste0("Argument 'M' does not align with 'ncol(data)'. Setting 'M'=", M,"!"))
+  if(prior == "HMP" & !is.null(exogen)) {
+    stop("'prior=HMP' is not available for a VAR with exogeneous variables ('!is.null(exogen)')!")
   }
 
+  if(is.numeric(data) & (length(data) == 1L | is.matrix(data))){
+    if(length(data) == 1L) {
+      M <- as.integer(data)
+    } else {
+      M <- ncol(data)
+    }
+  } else {
+    stop("'data' must be either a single integer or a numeric matrix!")
+  }
   lags <- as.integer(lags)
-  M <- as.integer(M)
   K <- lags*M
+  if(!is.null(exogen)) {
+    if(is.numeric(exogen) & (length(exogen) == 1L | is.matrix(exogen))){
+      if(length(exogen) == 1L) {
+        K <- as.integer(K + exogen)
+      } else if (is.matrix(exogen)) {
+        K <- K + ncol(exogen)
+      }
+    } else {
+      stop("'exogen' must be either 'NULL', a single integer, or a numeric matrix!")
+    }
+  }
   n <- K*M
   
   general_settings <- list(M = M, lags = lags, PHI0 = matrix(0,0,M),
@@ -2068,7 +2079,7 @@ specify_prior_phi <- function(data = NULL,
       if(all(is.numeric(global_grouping))){
         i_mat <- global_grouping
         if(!(identical(dim(i_mat), as.integer(c(K,M))) & all(is.numeric(i_mat))) )
-          stop("Argument 'global_grouping' is not of dimension 'c(lags*M,M)'!")
+          stop("Argument 'global_grouping' is not of dimension 'c(lags*M+ncol(exogen),M)'!")
       }else if(global_grouping=="global"){
         i_mat <- matrix(1L, K, M)
       }else if(global_grouping=="fol"){
@@ -2081,6 +2092,9 @@ specify_prior_phi <- function(data = NULL,
           for (j in 1:(lags-1)) {
             i_mat[(j*M+1):((j+1)*M),] <- i_mat[((j-1)*M+1):(j*M),] + 2L
           }
+        }
+        if(!is.null(exogen)) {
+          i_mat[-c(1:(lags*M)),] <- max(i_mat)+1L
         }
       }else if(global_grouping == "equation-wise"){
         i_mat <- matrix(
@@ -2106,13 +2120,14 @@ specify_prior_phi <- function(data = NULL,
       for (j in seq_len(lags)) {
         i_mat <- rbind(i_mat, i_mat_1)
       }
+      # if(!is.null(exogen)){
+      #   i_mat <- rbind(i_mat, matrix(2, nrow = ncol(exogen), ncol = M))
+      # }
       mode(i_mat) <- "integer"
       prior_phi_cpp[["i_mat"]] <- i_mat
     }
     prior_phi_cpp[["groups"]] <- as.integer(unique(as.vector(prior_phi_cpp[["i_mat"]])))
     n_groups <- length(prior_phi_cpp[["groups"]])
-    # mode(i_mat) <- "integer"
-    # prior_phi_cpp[["i_mat"]] <- i_mat
     
     if(any(priormean<0)){
       stop("At least one element in 'priormean' is negative!")
@@ -2126,7 +2141,7 @@ specify_prior_phi <- function(data = NULL,
       }
       if(is.matrix(priormean)){
         if(ncol(priormean)!=M) stop("'ncol(priormean)' does not equal 'M'!")
-        if(nrow(priormean)!=K) stop("'nrow(priormean)' does not equal 'lags*M'!")
+        if(nrow(priormean)!=K) stop("'nrow(priormean)' does not equal 'lags*M+ncol(exogen)'!")
         PHI0 <- priormean
       }
     }else if(length(priormean) == 1L){
@@ -2134,14 +2149,7 @@ specify_prior_phi <- function(data = NULL,
       PHI0 <- matrix(0, K, M)
       PHI0[1:M, 1:M] <- diag(priormean)
     }
-    
-    # grouping_possible <- prior %in% c("DL", "HS", "SSVS", "NG", "R2D2")
-    # general_settings <- list(M = M, lags = lags, PHI0 = PHI0, PHI_tol = PHI_tol,
-    #                          # global_grouping = global_grouping, 
-    #                          i_mat = i_mat,
-    #                          SSVS_semiautomatic = logical(1L))
     general_settings[["PHI0"]] <- PHI0
-    # general_settings[["i_mat"]] <- i_mat
     
     if(prior == "DL"){
       
@@ -2534,6 +2542,11 @@ validate_bayesianVARs_startvals <- function(x) {
 #' `get_startvals()`, and then adapt the resulting `bayesianVARs_startvals`
 #' object accordingly.
 #'
+#' @param data Either single integer indicating the number of observations, or
+#'   data matrix with observations of one variable per column.
+#' @param exogen Optional. For a VAR with exogenous variables `exogen` is either
+#'  a single integer indicating the number of exogenous variables, or the data
+#'  matrix with observations of one variable per column.
 #' @param prior_phi `bayesianVARs_prior_phi` object. Best use constructor
 #'   [specify_prior_phi()].
 #' @param prior_sigma `bayesianVARs_prior_sigma` object. Best use constructor
@@ -2546,8 +2559,6 @@ validate_bayesianVARs_startvals <- function(x) {
 #'   `FALSE` and a positive non-zero value as `TRUE`.
 #' @param season single integer indicating the frequency if seasonal dummy
 #'   variables are included.
-#' @param data  Optional. Data matrix.
-#' @param nobs single integer, indicating the number of observations of `data`.
 #'
 #' @returns Object of class `bayesianVARs_startvals.`
 #' @export
@@ -2561,14 +2572,15 @@ validate_bayesianVARs_startvals <- function(x) {
 #' prior_sigma <- specify_prior_sigma(data, quiet = TRUE)
 #'
 #' # Get starting values
-#' startvals <- get_startvals(prior_phi, prior_sigma, intercept = 10, 
-#'                            trend = FALSE, season = FALSE, data = data)
+#' startvals <- get_startvals(data, prior_phi = prior_phi, 
+#'                            prior_sigma = prior_sigma, intercept = 10,
+#'                            trend = FALSE, season = FALSE)
 #' # Estimate a model
 #' mod <- bvar(data, lags = 1L, prior_intercept = 10, draws = 10L, burnin = 0L,
 #'             startvals = startvals, quiet = TRUE)
 #' 
-get_startvals <- function(prior_phi, prior_sigma, intercept, trend, season = 0,
-                                             data = NULL, nobs = nrow(data)){
+get_startvals <- function(data, exogen = NULL, prior_phi, prior_sigma, 
+                          intercept, trend, season = 0){
   if(!inherits(prior_phi, "bayesianVARs_prior_phi")){
     stop("Argument 'prior_phi' must be of class 'bayesianVARs_prior_phi'. Please use helper function 'specify_prior_phi()'!")
   }
@@ -2587,10 +2599,21 @@ get_startvals <- function(prior_phi, prior_sigma, intercept, trend, season = 0,
   p <- prior_phi[["general_settings"]][["lags"]]
   M <- prior_phi[["general_settings"]][["M"]]
   K <- p*M
-  n <- p*M^2
+  if(!is.null(exogen)) {
+    if(is.numeric(exogen) & (length(exogen)==1L | is.matrix(exogen))) {
+      if(length(exogen) == 1L) {
+        Kex <- exogen
+      } else {
+        Kex <- ncol(exogen)
+      }
+    } else{
+      stop("If supplied, 'exogen' must be either a single integer or a numeric matrix!")
+    }
+    K <- K + Kex
+  }
+  n <- K*M
   n_groups <- length(prior_phi[["prior_phi_cpp"]][["groups"]])
-  PHI_start <- matrix(1e-10, p*M+intercept+trend+season, M)
-  # diag(PHI_start) <- 0.5
+  PHI_start <- matrix(1e-10, K+intercept+trend+season, M)
   startvals[["phi"]][["PHI"]] <- PHI_start
   # if DL | GT
   if(phi_prior %in% c("DL", "GT")){
@@ -2623,15 +2646,17 @@ get_startvals <- function(prior_phi, prior_sigma, intercept, trend, season = 0,
   
   sigma_type <- prior_sigma[["prior_sigma_cpp"]][["type"]]
   anySV <- any(prior_sigma[["prior_sigma_cpp"]][["sv_heteroscedastic"]])
-  # if(sigma_type == "factor" | anySV) {
-  if(is.null(data) & is.null(nobs)){
-    stop("One of 'data' or 'nobs' needs to be supplied!")
-  } 
-  if(is.null(nobs)){
-    nobs <- nrow(data)
+  
+  if(is.numeric(data) & (length(data)==1L | is.matrix(data))) {
+    if(length(data) == 1L) {
+      nobs <- data
+    } else {
+      nobs <- nrow(data)
+    }
+  } else {
+    stop("'data' must be either a single integer or a numeric matrix!")
   }
   Tobs <- nobs - prior_phi[["general_settings"]][["lags"]]
-  # }
   
   if(sigma_type == "cholesky") {
     startvals[["sigma"]][["U"]] <- diag(M)
@@ -2785,12 +2810,19 @@ get_startvals <- function(prior_phi, prior_sigma, intercept, trend, season = 0,
 #' predictions <- predict(mod, ahead = 1:4, LPL = TRUE, Y_obs = test, LPL_VoI = c("GDPC1","FEDFUNDS"))
 #' predictions$LPL_VoI
 #' }
-predict.bayesianVARs_bvar <- function(object, ahead = 1L, each = 1L, stable = TRUE,
+predict.bayesianVARs_bvar <- function(object, exogen = NULL, ahead = 1L, each = 1L, stable = TRUE,
                         stable_lim = 1, simulate_predictive = TRUE, LPL = FALSE, 
                         Y_obs = NA, LPL_VoI = NA, quiet = FALSE, ...){
 
   factor <- object[["config"]][["prior_sigma"]][["prior_sigma_cpp"]][["type"]] == "factor"
   ahead <- sort(as.integer(ahead))
+  
+  ## Checks for exogen, maybe object should inherit information about whether it is a bvarx
+  isExogen <- TRUE
+  if(is.null(exogen)) {
+    isExogen <- FALSE
+    exogen <- matrix(0,0,0)
+  }
 
   if(!simulate_predictive & !LPL){
     stop("At least one of 'simulate_predictive' or 'LPL' must be set 'TRUE'!")
@@ -2822,7 +2854,11 @@ predict.bayesianVARs_bvar <- function(object, ahead = 1L, each = 1L, stable = TR
   sv_sigma <- matrix(object[["sigma_para"]][["sv_para"]][3,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
   # extract current state of logvariance (in case of homoscedasticity one could pick any, since constant...)
   sv_h_T <- object$logvar[dim(object$logvar)[1],,]
-  Y_last_p <- as.numeric(object$datamat[nrow(object$datamat), 1:(object$config$lags*M)])
+  Y_last_p <- numeric()
+  if(object[["config"]][["lags"]]>0) {
+    Y_last_p <- as.numeric(object[["datamat"]][nrow(object[["datamat"]]), 1:(object[["config"]][["lags"]]*M)])  
+  }
+  
 
   LPL_subset <- logical(1L)
   VoI <- 1L
@@ -2865,6 +2901,8 @@ predict.bayesianVARs_bvar <- function(object, ahead = 1L, each = 1L, stable = TR
   }
   ret <- out_of_sample(each,
                        Y_last_p,
+                       isExogen,
+                       exogen,
                        object$PHI,
                        object$U,
                        object$facload,

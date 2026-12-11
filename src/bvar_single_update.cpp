@@ -14,7 +14,7 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
                  arma::vec& armalambda2, arma::mat& logvar, arma::vec& logvar0, 
                  arma::mat& sv_para, arma::umat& mixind,  
                  const int rep, const int burnin, const arma::mat& Y, 
-                 const arma::mat& X, const int K, const int T, const int M, 
+                 const arma::mat& X, const int K, const int T, const int M, const int p,
                  const arma::imat& i_mat, const Rcpp::IntegerVector groups, 
                  const arma::mat& PHI_priormean, const std::string priorPHI,
                  const bool isIntercept, const arma::rowvec& priorIntercept,
@@ -83,7 +83,7 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
   arma::mat coef_priorvariance(Kplus, M);
   coef_priorvariance.head_rows(K) = PHI_priorvariance;
   if(isIntercept) {
-    coef_priorvariance.row(K) = priorIntercept; // priorIntercept must be a rowvec!
+    coef_priorvariance.row(K) = priorIntercept;
   }
   if(isTrend) {
     coef_priorvariance.row(K+isIntercept) = priorTrend;
@@ -93,7 +93,7 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
   }
   if(K>0 || isTrend || isIntercept || isSeason){
     try{
-      sample_PHI(PHI, PHI_priormean, Y, X, coef_priorvariance, abs_floor, 
+      sample_PHI(PHI, PHI_priormean, Y, X, p, coef_priorvariance, abs_floor, 
                  stable, stable_lim, sigma_type, logvar, 
                  armafacload, armafac, huge, U, M);
     } catch (const std::exception &e) {

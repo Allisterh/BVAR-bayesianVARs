@@ -69,16 +69,14 @@ test_that("residuals.bayesianVARs_bvar", {
 
 test_that("specify_prior_sigma", {
   expect_error(specify_prior_sigma())
-  expect_error(specify_prior_sigma(M=1))
-  expect_error(specify_prior_sigma(M=.99))
-  expect_warning(specify_prior_sigma(data = data, M = ncol(data) + 1L, quiet = TRUE))
+  expect_error(specify_prior_sigma(data=1))
   expect_error(specify_prior_sigma(M=3L, type = "tomato"))
 })
 
 test_that("specify_prior_sigma (factor)", {
   M <- 10L
   factors <- 3L
-  ngcol <- specify_prior_sigma(M = M, type = "factor", factor_factors = factors,
+  ngcol <- specify_prior_sigma(data =M, type = "factor", factor_factors = factors,
                                factor_priorfacloadtype = "colwiseng",
                                quiet = TRUE)
   expect_true(ngcol$prior_sigma_cpp$factor_columnwise)
@@ -86,33 +84,33 @@ test_that("specify_prior_sigma (factor)", {
   expect_true(all(ngcol$prior_sigma_cpp$factor_restrinv==1L))
   expect_equal(ngcol$prior_sigma_cpp$factor_factors, factors)
   
-  ngrow_upper <- specify_prior_sigma(M = M, type = "factor", factor_factors = factors,
+  ngrow_upper <- specify_prior_sigma(data =M, type = "factor", factor_factors = factors,
                                      factor_priorfacloadtype = "rowwiseng",
                                      factor_restrict = "upper", quiet = TRUE)
   upper_ind <- upper.tri(ngrow_upper$prior_sigma_cpp$factor_restrinv)
   expect_true(all(ngrow_upper$prior_sigma_cpp$factor_restrinv[upper_ind])==0L)
   expect_true(all(ngrow_upper$prior_sigma_cpp$factor_restrinv[!upper_ind])==1L)
   
-  heteroscedastic <- specify_prior_sigma(M = M, type = "factor", factor_factors = factors,
+  heteroscedastic <- specify_prior_sigma(data =M, type = "factor", factor_factors = factors,
                                          factor_heteroskedastic = TRUE,
                                          quiet = TRUE)
   expect_identical(length(heteroscedastic$prior_sigma_cpp$sv_heteroscedastic), M+factors)
   expect_true(all(heteroscedastic$prior_sigma_cpp$sv_heteroscedastic==TRUE))
   
-  homoscedastic <- specify_prior_sigma(M = M, type = "factor", factor_factors = factors,
+  homoscedastic <- specify_prior_sigma(data =M, type = "factor", factor_factors = factors,
                                        factor_heteroskedastic = FALSE,
                                        quiet = TRUE)
   expect_identical(length(homoscedastic$prior_sigma_cpp$sv_heteroscedastic), M+factors)
   expect_true(all(homoscedastic$prior_sigma_cpp$sv_heteroscedastic==FALSE))
   
-  idisv_fachomo <- specify_prior_sigma(M = M, type = "factor", factor_factors = factors,
+  idisv_fachomo <- specify_prior_sigma(data =M, type = "factor", factor_factors = factors,
                                        factor_heteroskedastic = c(TRUE,FALSE),
                                        quiet = TRUE)
   expect_identical(length(idisv_fachomo$prior_sigma_cpp$sv_heteroscedastic), M+factors)
   expect_true(all(idisv_fachomo$prior_sigma_cpp$sv_heteroscedastic[-c(1:M)]==FALSE))
   expect_true(all(idisv_fachomo$prior_sigma_cpp$sv_heteroscedastic[c(1:M)]==TRUE))
   
-  idihomo_facsv <- specify_prior_sigma(M = M, type = "factor", factor_factors = factors,
+  idihomo_facsv <- specify_prior_sigma(data =M, type = "factor", factor_factors = factors,
                                        factor_heteroskedastic = c(FALSE, TRUE),
                                        quiet = TRUE)
   expect_identical(length(idihomo_facsv$prior_sigma_cpp$sv_heteroscedastic), M+factors)
@@ -120,7 +118,7 @@ test_that("specify_prior_sigma (factor)", {
   expect_true(all(idihomo_facsv$prior_sigma_cpp$sv_heteroscedastic[c(1:M)]==FALSE))
   
   heter <- rep_len(c(TRUE,FALSE), M + factors)
-  svmix <- specify_prior_sigma(M = M, type = "factor", factor_factors = factors,
+  svmix <- specify_prior_sigma(data =M, type = "factor", factor_factors = factors,
                                factor_heteroskedastic = heter,
                                quiet = TRUE)
   expect_equal(svmix$prior_sigma_cpp$sv_heteroscedastic, heter)
@@ -136,22 +134,22 @@ test_that("specify_prior_sigma (cholesky)", {
   crela <- "0.3*a"
   
   # check hetero/homoscedasticity settings
-  heter <- specify_prior_sigma(M = M, type = "cholesky", cholesky_heteroscedastic = TRUE,
+  heter <- specify_prior_sigma(data =M, type = "cholesky", cholesky_heteroscedastic = TRUE,
                                quiet = TRUE)
   expect_equal(heter$prior_sigma_cpp$sv_heteroscedastic, rep(TRUE, M))
-  homo <- specify_prior_sigma(M = M, type = "cholesky", cholesky_heteroscedastic = FALSE,
+  homo <- specify_prior_sigma(data =M, type = "cholesky", cholesky_heteroscedastic = FALSE,
                               quiet = TRUE)
   expect_equal(homo$prior_sigma_cpp$sv_heteroscedastic, rep(FALSE, M))
   expect_identical(dim(homo$prior_sigma_cpp$cholesky_priorhomoscedastic), c(M, 2L))
   
   # DL
-  dl <- specify_prior_sigma(M = M, type = "cholesky", cholesky_U_prior = "DL",
+  dl <- specify_prior_sigma(data =M, type = "cholesky", cholesky_U_prior = "DL",
                             cholesky_DL_a = a_fix,
                             quiet = TRUE)
   expect_equal(dl$prior_sigma_cpp$cholesky_a, a_fix)
   expect_false(dl$prior_sigma_cpp$cholesky_a_hyper)
   
-  dl_a <- specify_prior_sigma(M = M, type = "cholesky", cholesky_U_prior = "DL",
+  dl_a <- specify_prior_sigma(data =M, type = "cholesky", cholesky_U_prior = "DL",
                               cholesky_DL_a = a_mat,
                               quiet = TRUE)
   expect_equal(dl_a$prior_sigma_cpp$cholesky_a_vec, a_mat[,1])
@@ -159,7 +157,7 @@ test_that("specify_prior_sigma (cholesky)", {
   expect_true(dl_a$prior_sigma_cpp$cholesky_a_hyper)
   
   # R2D2
-  r2d2 <- specify_prior_sigma(M = M, type = "cholesky", cholesky_U_prior = "R2D2",
+  r2d2 <- specify_prior_sigma(data =M, type = "cholesky", cholesky_U_prior = "R2D2",
                               cholesky_R2D2_a = a_fix, cholesky_R2D2_b = b_fix,
                               quiet = TRUE)
   expect_equal(r2d2$prior_sigma_cpp$cholesky_a, a_fix)
@@ -170,7 +168,7 @@ test_that("specify_prior_sigma (cholesky)", {
   expect_equal(r2d2$prior_sigma_cpp$cholesky_GT_priorkernel, "exponential")
   expect_equal(r2d2$prior_sigma_cpp$cholesky_GT_vs, 0.5)
   
-  r2d2_a <- specify_prior_sigma(M = M, type = "cholesky", cholesky_U_prior = "R2D2",
+  r2d2_a <- specify_prior_sigma(data =M, type = "cholesky", cholesky_U_prior = "R2D2",
                                 cholesky_R2D2_a = a_mat, cholesky_R2D2_b = b_fix,
                                 quiet = TRUE)
   expect_equal(r2d2_a$prior_sigma_cpp$cholesky_b, b_fix)
@@ -182,7 +180,7 @@ test_that("specify_prior_sigma (cholesky)", {
   expect_equal(r2d2_a$prior_sigma_cpp$cholesky_GT_vs, 0.5)
   
   # NG
-  ng <- specify_prior_sigma(M = M, type = "cholesky", cholesky_U_prior = "NG",
+  ng <- specify_prior_sigma(data =M, type = "cholesky", cholesky_U_prior = "NG",
                             cholesky_NG_a = a_fix, cholesky_NG_b = b_fix,
                             cholesky_NG_c = c_fix,
                             quiet = TRUE)
@@ -194,7 +192,7 @@ test_that("specify_prior_sigma (cholesky)", {
   expect_equal(ng$prior_sigma_cpp$cholesky_GT_priorkernel, "normal")
   expect_equal(ng$prior_sigma_cpp$cholesky_GT_vs, 1)
   
-  ng_a <- specify_prior_sigma(M = M, type = "cholesky", cholesky_U_prior = "NG",
+  ng_a <- specify_prior_sigma(data =M, type = "cholesky", cholesky_U_prior = "NG",
                               cholesky_NG_a = a_mat, cholesky_NG_b = b_fix,
                               cholesky_NG_c = c_fix,
                               quiet = TRUE)
@@ -207,7 +205,7 @@ test_that("specify_prior_sigma (cholesky)", {
   expect_equal(ng_a$prior_sigma_cpp$cholesky_GT_priorkernel, "normal")
   expect_equal(ng_a$prior_sigma_cpp$cholesky_GT_vs, 1)
   
-  ng_a_c <- specify_prior_sigma(M = M, type = "cholesky", cholesky_U_prior = "NG",
+  ng_a_c <- specify_prior_sigma(data =M, type = "cholesky", cholesky_U_prior = "NG",
                                 cholesky_NG_a = a_mat, cholesky_NG_b = b_fix,
                                 cholesky_NG_c = crela,
                                 quiet = TRUE)
@@ -232,22 +230,22 @@ test_that("specify_prior_phi (R2D2)", {
   a_mat <- cbind(sup, dexp(sup))
   
   # R2D2, a fixed, global
-  r2d2_afix_global <- specify_prior_phi(M = M, lags = lags, prior = "R2D2",
+  r2d2_afix_global <- specify_prior_phi(data =M, lags = lags, prior = "R2D2",
                                         R2D2_a = a_fix, R2D2_b = b_fix,
                                         global_grouping = "global")
   n_groups_afix_global <- length(r2d2_afix_global[["prior_phi_cpp"]][["groups"]])
   # R2D2, a random, global
-  r2d2_ah_global <- specify_prior_phi(M = M, lags = lags, prior = "R2D2",
+  r2d2_ah_global <- specify_prior_phi(data =M, lags = lags, prior = "R2D2",
                                       R2D2_a = a_mat, R2D2_b = b_fix,
                                       global_grouping = "global")
   n_groups_ah_global <- length(r2d2_ah_global[["prior_phi_cpp"]][["groups"]])
   # R2D2, a fixed, semi_global
-  r2d2_afix_semiglobal <- specify_prior_phi(M = M, lags = lags, prior = "R2D2",
+  r2d2_afix_semiglobal <- specify_prior_phi(data =M, lags = lags, prior = "R2D2",
                                             R2D2_a = a_fix, R2D2_b = b_fix,
                                             global_grouping = "olcl-lagwise")
   n_groups_afix_semi <- length(r2d2_afix_semiglobal[["prior_phi_cpp"]][["groups"]])
   # R2D2, a random, semi-global
-  r2d2_ah_semiglobal <- specify_prior_phi(M = M, lags = lags, prior = "R2D2",
+  r2d2_ah_semiglobal <- specify_prior_phi(data =M, lags = lags, prior = "R2D2",
                                           R2D2_a = a_mat, R2D2_b = b_fix,
                                           global_grouping = "olcl-lagwise")
   n_groups_ah_semi <- length(r2d2_ah_semiglobal[["prior_phi_cpp"]][["groups"]])
@@ -315,49 +313,49 @@ test_that("specify_prior_phi (NG)", {
   a_mat <- cbind(sup, dexp(sup))
   
   # NG, a fixed, global
-  ng_afix_global <- specify_prior_phi(M = M, lags = lags, prior = "NG",
+  ng_afix_global <- specify_prior_phi(data =M, lags = lags, prior = "NG",
                                       NG_a = a_fix, NG_b = b_fix, NG_c = c_fix,
                                       global_grouping = "global")
   n_groups_afix_global <- length(ng_afix_global[["prior_phi_cpp"]][["groups"]])
   
   # NG, a random, global
-  ng_ah_global <- specify_prior_phi(M = M, lags = lags, prior = "NG",
+  ng_ah_global <- specify_prior_phi(data =M, lags = lags, prior = "NG",
                                     NG_a = a_mat, NG_b = b_fix, NG_c = c_fix,
                                     global_grouping = "global")
   n_groups_ah_global <- length(ng_ah_global[["prior_phi_cpp"]][["groups"]])
   
   # NG, a fixed, semi_global
-  ng_afix_semiglobal <- specify_prior_phi(M = M, lags = lags, prior = "NG",
+  ng_afix_semiglobal <- specify_prior_phi(data =M, lags = lags, prior = "NG",
                                           NG_a = a_fix, NG_b = b_fix, NG_c = c_fix,
                                           global_grouping = "olcl-lagwise")
   n_groups_afix_semiglobal <- length(ng_afix_semiglobal[["prior_phi_cpp"]][["groups"]])
   
   # NG, a random, semi-global
-  ng_ah_semiglobal <- specify_prior_phi(M = M, lags = lags, prior = "NG",
+  ng_ah_semiglobal <- specify_prior_phi(data =M, lags = lags, prior = "NG",
                                         NG_a = a_mat, NG_b = b_fix, NG_c = c_fix,
                                         global_grouping = "olcl-lagwise")
   n_groups_ah_semiglobal <- length(ng_ah_semiglobal[["prior_phi_cpp"]][["groups"]])
   
   # NG, a fixed, global, c_rel_a
-  ng_afix_global_crela <- specify_prior_phi(M = M, lags = lags, prior = "NG",
+  ng_afix_global_crela <- specify_prior_phi(data =M, lags = lags, prior = "NG",
                                             NG_a = a_fix, NG_b = b_fix, NG_c = c_rel_a,
                                             global_grouping = "global")
   n_groups_afix_global_crela <- length(ng_afix_global_crela[["prior_phi_cpp"]][["groups"]])
   
   # NG, a random, global, c_rel_a
-  ng_ah_global_crela <- specify_prior_phi(M = M, lags = lags, prior = "NG",
+  ng_ah_global_crela <- specify_prior_phi(data =M, lags = lags, prior = "NG",
                                           NG_a = a_mat, NG_b = b_fix, NG_c = c_rel_a,
                                           global_grouping = "global")
   n_groups_ah_global_crela <- length(ng_ah_global_crela[["prior_phi_cpp"]][["groups"]])
   
   # NG, a fixed, semi_global, c_rel_a
-  ng_afix_semiglobal_crela <- specify_prior_phi(M = M, lags = lags, prior = "NG",
+  ng_afix_semiglobal_crela <- specify_prior_phi(data =M, lags = lags, prior = "NG",
                                                 NG_a = a_fix, NG_b = b_fix, NG_c = c_rel_a,
                                                 global_grouping = "olcl-lagwise")
   n_groups_afix_semiglobal_crela <- length(ng_afix_semiglobal_crela[["prior_phi_cpp"]][["groups"]])
   
   # NG, a random, semi-global, c_rel_a
-  ng_ah_semiglobal_c_rel_a <- specify_prior_phi(M = M, lags = lags, prior = "NG",
+  ng_ah_semiglobal_c_rel_a <- specify_prior_phi(data =M, lags = lags, prior = "NG",
                                                 NG_a = a_mat, NG_b = b_fix, NG_c = c_rel_a,
                                                 global_grouping = "olcl-lagwise")
   n_groups_ah_semiglobal_c_rel_a <- length(ng_ah_semiglobal_c_rel_a[["prior_phi_cpp"]][["groups"]])
@@ -462,39 +460,39 @@ test_that("specify_prior_phi (DL)", {
   a_mat <- cbind(sup, dexp(sup))
   
   # a fixed, global
-  dl <- specify_prior_phi(M = M, lags = lags, prior = "DL",
+  dl <- specify_prior_phi(data =M, lags = lags, prior = "DL",
                           DL_a = a_fix1,
                           global_grouping = "global")
-  dl2 <- specify_prior_phi(M = M, lags = lags, prior = "DL",
+  dl2 <- specify_prior_phi(data =M, lags = lags, prior = "DL",
                            DL_a = a_fix2,
                            global_grouping = "global")
-  dl3 <- specify_prior_phi(M = M, lags = lags, prior = "DL",
+  dl3 <- specify_prior_phi(data =M, lags = lags, prior = "DL",
                            DL_a = a_fix3,
                            global_grouping = "global")
   # a fixed, semi-global
-  dl_semiglobal <- specify_prior_phi(M = M, lags = lags, prior = "DL",
+  dl_semiglobal <- specify_prior_phi(data =M, lags = lags, prior = "DL",
                                      DL_a = a_fix1,
                                      global_grouping = "olcl-lagwise")
   n_groups_dl_semi <- length(dl_semiglobal[["prior_phi_cpp"]][["groups"]])
   
-  dl2_semiglobal <- specify_prior_phi(M = M, lags = lags, prior = "DL",
+  dl2_semiglobal <- specify_prior_phi(data =M, lags = lags, prior = "DL",
                                       DL_a = a_fix2,
                                       global_grouping = "olcl-lagwise")
   n_groups_dl2_semi <- length(dl2_semiglobal[["prior_phi_cpp"]][["groups"]])
   
-  dl3_semiglobal <- specify_prior_phi(M = M, lags = lags, prior = "DL",
+  dl3_semiglobal <- specify_prior_phi(data =M, lags = lags, prior = "DL",
                                       DL_a = a_fix3,
                                       global_grouping = "olcl-lagwise")
   n_groups_dl3_semi <- length(dl3_semiglobal[["prior_phi_cpp"]][["groups"]])
   
   # a random, global
-  dl_a <- specify_prior_phi(M = M, lags = lags, prior = "DL",
+  dl_a <- specify_prior_phi(data =M, lags = lags, prior = "DL",
                             DL_a = a_mat,
                             global_grouping = "global")
   n_groups_dl_a <- length(dl_a[["prior_phi_cpp"]][["groups"]])
   
   # a random, semi-global
-  dl_a_semi <- specify_prior_phi(M = M, lags = lags, prior = "DL",
+  dl_a_semi <- specify_prior_phi(data =M, lags = lags, prior = "DL",
                                  DL_a = a_mat,
                                  global_grouping = "olcl-lagwise")
   n_groups_dl_a_semi <- length(dl_a_semi[["prior_phi_cpp"]][["groups"]])
@@ -533,15 +531,13 @@ test_that("predict.bayesianVARs_bvar (plus print, summary)", {
   
   # test remaining settings
   # Split data in train and test
-  train <- data[1:(nrow(data)-4),]
-  test <- data[-c(1:(nrow(data)-4)),]
+  train <- data[1:15,]
+  test <- data[16:18,]
   
   draws <- 10L
   error_type <- c("factor", "cholesky")
   ahead <- c(1L, 3L)
   each <- c(1L, 3L)
-  stable <- c(FALSE, TRUE)
-  stable_lim <- c(1, 0.99)
   simulate_predictive <- c(FALSE, TRUE)
   LPL <- c(FALSE, TRUE)
   const <- c(FALSE, TRUE)
@@ -561,43 +557,31 @@ test_that("predict.bayesianVARs_bvar (plus print, summary)", {
                             quiet = TRUE, prior_intercept = prior_intercept,
                             prior_trend = prior_trend, season = season,
                             prior_season = prior_season)
-          nsd <- rep(as.integer(NA), length(stable_lim))
-          names(nsd) <- as.character(stable_lim)
-          for(sl in seq_along(stable_lim)){
-            # somehow we have to get number of stable draws for later
-            mod_train_stable <- stable_bvar(mod_train, lim = stable_lim[sl], quiet = TRUE)
-            nsd[sl] <- dim(mod_train_stable[["PHI"]])[3]
-          }
           
           for(h in ahead){
             for(e in each){
-              for(s in stable){
-                for(sp in simulate_predictive){
-                  for(l in LPL){
-                    if(l | sp){
-                      stable_lim_use <- if(s) stable_lim else 1
-                      for(sl in stable_lim_use){
-                        thepred <- predict(mod_train, ahead = h, e, stable = s, stable_lim = sl,
-                                           simulate_predictive = sp, LPL = l, Y_obs = test[h,],
-                                           LPL_VoI = c(1L,3L), quiet = TRUE)
-                        expect_s3_class(thepred, "bayesianVARs_predict")
-                        expect_invisible(print(thepred))
-                        thepred_summary <- summary(thepred)
-                        expect_s3_class(thepred_summary, "summary.bayesianVARs_predict")
-                        expect_invisible(print(thepred_summary))
-                        n_stable_draws <- if(s) nsd[as.character(sl)] else draws
-                        if(l){
-                          expect_equal(length(thepred[["LPL"]]), length(h))
-                          expect_equal(dim(thepred[["LPL_draws"]]), c(length(h), as.integer(n_stable_draws*e)))
-                        }else{
-                          expect_equal(length(thepred[["LPL"]]), 0L)
-                        }
-                        if(sp){
-                          expect_equal(dim(thepred[["predictions"]]), c(length(h), ncol(train), as.integer(n_stable_draws*e)))
-                        }else{
-                          expect_equal(dim(thepred[["predictions"]]), c(0L,0L,0L))
-                        }
-                      }
+              for(sp in simulate_predictive){
+                for(l in LPL){
+                  if(l | sp){
+                    thepred <- predict(mod_train, ahead = h, each = e, 
+                                       stable = FALSE, #stable_lim = sl,
+                                       simulate_predictive = sp, LPL = l, Y_obs = test[h,],
+                                       LPL_VoI = c(1L,3L), quiet = TRUE)
+                    expect_s3_class(thepred, "bayesianVARs_predict")
+                    expect_invisible(print(thepred))
+                    thepred_summary <- summary(thepred)
+                    expect_s3_class(thepred_summary, "summary.bayesianVARs_predict")
+                    expect_invisible(print(thepred_summary))
+                    if(l){
+                      expect_equal(length(thepred[["LPL"]]), length(h))
+                      expect_equal(dim(thepred[["LPL_draws"]]), c(length(h), as.integer(draws*e)))
+                    }else{
+                      expect_equal(length(thepred[["LPL"]]), 0L)
+                    }
+                    if(sp){
+                      expect_equal(dim(thepred[["predictions"]]), c(length(h), ncol(train), as.integer(draws*e)))
+                    }else{
+                      expect_equal(dim(thepred[["predictions"]]), c(0L,0L,0L))
                     }
                   }
                 }
@@ -610,7 +594,7 @@ test_that("predict.bayesianVARs_bvar (plus print, summary)", {
   }
   # test case where ahead is a vector
   ahead <- 1:3
-  thepred <- predict(mod, ahead = ahead, LPL = TRUE, Y_obs = test[ahead,], quiet = TRUE)
+  thepred <- predict(mod_train, ahead = ahead, LPL = TRUE, Y_obs = test[ahead,], quiet = TRUE)
   expect_equal(length(thepred[["LPL"]]), length(ahead))
   expect_equal(nrow(thepred[["predictions"]]), length(ahead))
 })

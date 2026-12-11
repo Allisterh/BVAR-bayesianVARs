@@ -12,8 +12,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // bvar_cpp
-List bvar_cpp(const arma::mat& Y, const arma::mat& X, const int& M, const int& T, const int& K, const int& draws, const int& burnin, const int& thin, const std::string& tvp_keep, const bool& intercept, const arma::rowvec& priorIntercept, const bool& trend, const arma::rowvec& priorTrend, const bool& isSeason, const int& season, const arma::mat& priorSeason, arma::mat& PHI_priormean, const List priorPHI_in, const List priorSigma_in, const List Rstartvals_in, const bool& progressbar, const bool& huge, const double& abs_floor);
-RcppExport SEXP _bayesianVARs_bvar_cpp(SEXP YSEXP, SEXP XSEXP, SEXP MSEXP, SEXP TSEXP, SEXP KSEXP, SEXP drawsSEXP, SEXP burninSEXP, SEXP thinSEXP, SEXP tvp_keepSEXP, SEXP interceptSEXP, SEXP priorInterceptSEXP, SEXP trendSEXP, SEXP priorTrendSEXP, SEXP isSeasonSEXP, SEXP seasonSEXP, SEXP priorSeasonSEXP, SEXP PHI_priormeanSEXP, SEXP priorPHI_inSEXP, SEXP priorSigma_inSEXP, SEXP Rstartvals_inSEXP, SEXP progressbarSEXP, SEXP hugeSEXP, SEXP abs_floorSEXP) {
+List bvar_cpp(const arma::mat& Y, const arma::mat& X, const int& M, const int& T, const int& K, const int& p, const int& draws, const int& burnin, const int& thin, const std::string& tvp_keep, const bool& intercept, const arma::rowvec& priorIntercept, const bool& trend, const arma::rowvec& priorTrend, const bool& isSeason, const int& season, const arma::mat& priorSeason, arma::mat& PHI_priormean, const List priorPHI_in, const List priorSigma_in, const List Rstartvals_in, const bool& progressbar, const bool& huge, const double& abs_floor);
+RcppExport SEXP _bayesianVARs_bvar_cpp(SEXP YSEXP, SEXP XSEXP, SEXP MSEXP, SEXP TSEXP, SEXP KSEXP, SEXP pSEXP, SEXP drawsSEXP, SEXP burninSEXP, SEXP thinSEXP, SEXP tvp_keepSEXP, SEXP interceptSEXP, SEXP priorInterceptSEXP, SEXP trendSEXP, SEXP priorTrendSEXP, SEXP isSeasonSEXP, SEXP seasonSEXP, SEXP priorSeasonSEXP, SEXP PHI_priormeanSEXP, SEXP priorPHI_inSEXP, SEXP priorSigma_inSEXP, SEXP Rstartvals_inSEXP, SEXP progressbarSEXP, SEXP hugeSEXP, SEXP abs_floorSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -22,6 +22,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const int& >::type M(MSEXP);
     Rcpp::traits::input_parameter< const int& >::type T(TSEXP);
     Rcpp::traits::input_parameter< const int& >::type K(KSEXP);
+    Rcpp::traits::input_parameter< const int& >::type p(pSEXP);
     Rcpp::traits::input_parameter< const int& >::type draws(drawsSEXP);
     Rcpp::traits::input_parameter< const int& >::type burnin(burninSEXP);
     Rcpp::traits::input_parameter< const int& >::type thin(thinSEXP);
@@ -40,7 +41,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const bool& >::type progressbar(progressbarSEXP);
     Rcpp::traits::input_parameter< const bool& >::type huge(hugeSEXP);
     Rcpp::traits::input_parameter< const double& >::type abs_floor(abs_floorSEXP);
-    rcpp_result_gen = Rcpp::wrap(bvar_cpp(Y, X, M, T, K, draws, burnin, thin, tvp_keep, intercept, priorIntercept, trend, priorTrend, isSeason, season, priorSeason, PHI_priormean, priorPHI_in, priorSigma_in, Rstartvals_in, progressbar, huge, abs_floor));
+    rcpp_result_gen = Rcpp::wrap(bvar_cpp(Y, X, M, T, K, p, draws, burnin, thin, tvp_keep, intercept, priorIntercept, trend, priorTrend, isSeason, season, priorSeason, PHI_priormean, priorPHI_in, priorSigma_in, Rstartvals_in, progressbar, huge, abs_floor));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -131,8 +132,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // sample_PHI_cholesky
-arma::mat sample_PHI_cholesky(const arma::mat& PHI, const arma::mat& PHI_prior, const arma::mat& Y, const arma::mat& X, const arma::mat& U, const arma::mat& logvar, const arma::mat& V_prior, const double floor, const bool stable, const double stable_lim);
-RcppExport SEXP _bayesianVARs_sample_PHI_cholesky(SEXP PHISEXP, SEXP PHI_priorSEXP, SEXP YSEXP, SEXP XSEXP, SEXP USEXP, SEXP logvarSEXP, SEXP V_priorSEXP, SEXP floorSEXP, SEXP stableSEXP, SEXP stable_limSEXP) {
+arma::mat sample_PHI_cholesky(const arma::mat& PHI, const arma::mat& PHI_prior, const arma::mat& Y, const arma::mat& X, const int p, const arma::mat& U, const arma::mat& logvar, const arma::mat& V_prior, const double floor, const bool stable, const double stable_lim);
+RcppExport SEXP _bayesianVARs_sample_PHI_cholesky(SEXP PHISEXP, SEXP PHI_priorSEXP, SEXP YSEXP, SEXP XSEXP, SEXP pSEXP, SEXP USEXP, SEXP logvarSEXP, SEXP V_priorSEXP, SEXP floorSEXP, SEXP stableSEXP, SEXP stable_limSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -140,13 +141,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::mat& >::type PHI_prior(PHI_priorSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const int >::type p(pSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type U(USEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type logvar(logvarSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type V_prior(V_priorSEXP);
     Rcpp::traits::input_parameter< const double >::type floor(floorSEXP);
     Rcpp::traits::input_parameter< const bool >::type stable(stableSEXP);
     Rcpp::traits::input_parameter< const double >::type stable_lim(stable_limSEXP);
-    rcpp_result_gen = Rcpp::wrap(sample_PHI_cholesky(PHI, PHI_prior, Y, X, U, logvar, V_prior, floor, stable, stable_lim));
+    rcpp_result_gen = Rcpp::wrap(sample_PHI_cholesky(PHI, PHI_prior, Y, X, p, U, logvar, V_prior, floor, stable, stable_lim));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -181,13 +183,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // out_of_sample
-Rcpp::List out_of_sample(const int& each, const arma::rowvec& Y_last_p, const arma::cube& PHI, const arma::mat& U, const arma::cube& facload, const arma::mat& logvar_T, const arma::ivec& ahead, const arma::mat& sv_mu, const arma::mat& sv_phi, const arma::mat& sv_sigma, const arma::uvec& sv_indicator, const bool& factor, const bool& LPL, const arma::mat& Y_obs, const bool& LPL_subset, const arma::urowvec& VoI, const bool& simulate_predictive, const bool intercept, const bool trend, const bool isSeason, const int trend_start, const int season, const int season_start);
-RcppExport SEXP _bayesianVARs_out_of_sample(SEXP eachSEXP, SEXP Y_last_pSEXP, SEXP PHISEXP, SEXP USEXP, SEXP facloadSEXP, SEXP logvar_TSEXP, SEXP aheadSEXP, SEXP sv_muSEXP, SEXP sv_phiSEXP, SEXP sv_sigmaSEXP, SEXP sv_indicatorSEXP, SEXP factorSEXP, SEXP LPLSEXP, SEXP Y_obsSEXP, SEXP LPL_subsetSEXP, SEXP VoISEXP, SEXP simulate_predictiveSEXP, SEXP interceptSEXP, SEXP trendSEXP, SEXP isSeasonSEXP, SEXP trend_startSEXP, SEXP seasonSEXP, SEXP season_startSEXP) {
+Rcpp::List out_of_sample(const int& each, const arma::rowvec& Y_last_p, const bool exogen, const arma::mat& exogen_data, const arma::cube& PHI, const arma::mat& U, const arma::cube& facload, const arma::mat& logvar_T, const arma::ivec& ahead, const arma::mat& sv_mu, const arma::mat& sv_phi, const arma::mat& sv_sigma, const arma::uvec& sv_indicator, const bool& factor, const bool& LPL, const arma::mat& Y_obs, const bool& LPL_subset, const arma::urowvec& VoI, const bool& simulate_predictive, const bool intercept, const bool trend, const bool isSeason, const int trend_start, const int season, const int season_start);
+RcppExport SEXP _bayesianVARs_out_of_sample(SEXP eachSEXP, SEXP Y_last_pSEXP, SEXP exogenSEXP, SEXP exogen_dataSEXP, SEXP PHISEXP, SEXP USEXP, SEXP facloadSEXP, SEXP logvar_TSEXP, SEXP aheadSEXP, SEXP sv_muSEXP, SEXP sv_phiSEXP, SEXP sv_sigmaSEXP, SEXP sv_indicatorSEXP, SEXP factorSEXP, SEXP LPLSEXP, SEXP Y_obsSEXP, SEXP LPL_subsetSEXP, SEXP VoISEXP, SEXP simulate_predictiveSEXP, SEXP interceptSEXP, SEXP trendSEXP, SEXP isSeasonSEXP, SEXP trend_startSEXP, SEXP seasonSEXP, SEXP season_startSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const int& >::type each(eachSEXP);
     Rcpp::traits::input_parameter< const arma::rowvec& >::type Y_last_p(Y_last_pSEXP);
+    Rcpp::traits::input_parameter< const bool >::type exogen(exogenSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type exogen_data(exogen_dataSEXP);
     Rcpp::traits::input_parameter< const arma::cube& >::type PHI(PHISEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type U(USEXP);
     Rcpp::traits::input_parameter< const arma::cube& >::type facload(facloadSEXP);
@@ -209,7 +213,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const int >::type trend_start(trend_startSEXP);
     Rcpp::traits::input_parameter< const int >::type season(seasonSEXP);
     Rcpp::traits::input_parameter< const int >::type season_start(season_startSEXP);
-    rcpp_result_gen = Rcpp::wrap(out_of_sample(each, Y_last_p, PHI, U, facload, logvar_T, ahead, sv_mu, sv_phi, sv_sigma, sv_indicator, factor, LPL, Y_obs, LPL_subset, VoI, simulate_predictive, intercept, trend, isSeason, trend_start, season, season_start));
+    rcpp_result_gen = Rcpp::wrap(out_of_sample(each, Y_last_p, exogen, exogen_data, PHI, U, facload, logvar_T, ahead, sv_mu, sv_phi, sv_sigma, sv_indicator, factor, LPL, Y_obs, LPL_subset, VoI, simulate_predictive, intercept, trend, isSeason, trend_start, season, season_start));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -248,17 +252,17 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_bayesianVARs_bvar_cpp", (DL_FUNC) &_bayesianVARs_bvar_cpp, 23},
+    {"_bayesianVARs_bvar_cpp", (DL_FUNC) &_bayesianVARs_bvar_cpp, 24},
     {"_bayesianVARs_my_gig", (DL_FUNC) &_bayesianVARs_my_gig, 4},
     {"_bayesianVARs_compute_parameter_transformations", (DL_FUNC) &_bayesianVARs_compute_parameter_transformations, 5},
     {"_bayesianVARs_find_rotation_cpp", (DL_FUNC) &_bayesianVARs_find_rotation_cpp, 5},
     {"_bayesianVARs_irf_cpp", (DL_FUNC) &_bayesianVARs_irf_cpp, 8},
     {"_bayesianVARs_irf_bayes_optimal_order", (DL_FUNC) &_bayesianVARs_irf_bayes_optimal_order, 1},
     {"_bayesianVARs_irf_from_true_parameters", (DL_FUNC) &_bayesianVARs_irf_from_true_parameters, 3},
-    {"_bayesianVARs_sample_PHI_cholesky", (DL_FUNC) &_bayesianVARs_sample_PHI_cholesky, 10},
+    {"_bayesianVARs_sample_PHI_cholesky", (DL_FUNC) &_bayesianVARs_sample_PHI_cholesky, 11},
     {"_bayesianVARs_dmvnrm_arma_fast", (DL_FUNC) &_bayesianVARs_dmvnrm_arma_fast, 4},
     {"_bayesianVARs_predh", (DL_FUNC) &_bayesianVARs_predh, 6},
-    {"_bayesianVARs_out_of_sample", (DL_FUNC) &_bayesianVARs_out_of_sample, 23},
+    {"_bayesianVARs_out_of_sample", (DL_FUNC) &_bayesianVARs_out_of_sample, 25},
     {"_bayesianVARs_insample", (DL_FUNC) &_bayesianVARs_insample, 7},
     {"_bayesianVARs_vcov_cpp", (DL_FUNC) &_bayesianVARs_vcov_cpp, 6},
     {NULL, NULL, 0}

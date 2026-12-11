@@ -5,16 +5,23 @@
 \title{Specify starting values}
 \usage{
 get_startvals(
+  data,
+  exogen = NULL,
   prior_phi,
   prior_sigma,
   intercept,
   trend,
-  season = 0,
-  data = NULL,
-  nobs = nrow(data)
+  season = 0
 )
 }
 \arguments{
+\item{data}{Either single integer indicating the number of observations, or
+data matrix with observations of one variable per column.}
+
+\item{exogen}{Optional. For a VAR with exogenous variables \code{exogen} is either
+a single integer indicating the number of exogenous variables, or the data
+matrix with observations of one variable per column.}
+
 \item{prior_phi}{\code{bayesianVARs_prior_phi} object. Best use constructor
 \code{\link[=specify_prior_phi]{specify_prior_phi()}}.}
 
@@ -31,10 +38,6 @@ be included. In case of numeric input, a value of 0 is interpreted as
 
 \item{season}{single integer indicating the frequency if seasonal dummy
 variables are included.}
-
-\item{data}{Optional. Data matrix.}
-
-\item{nobs}{single integer, indicating the number of observations of \code{data}.}
 }
 \value{
 Object of class \code{bayesianVARs_startvals.}
@@ -54,8 +57,9 @@ prior_phi <- specify_prior_phi(data, lags = 1L)
 prior_sigma <- specify_prior_sigma(data, quiet = TRUE)
 
 # Get starting values
-startvals <- get_startvals(prior_phi, prior_sigma, intercept = 10, 
-                           trend = FALSE, season = FALSE, data = data)
+startvals <- get_startvals(data, prior_phi = prior_phi, 
+                           prior_sigma = prior_sigma, intercept = 10,
+                           trend = FALSE, season = FALSE)
 # Estimate a model
 mod <- bvar(data, lags = 1L, prior_intercept = 10, draws = 10L, burnin = 0L,
             startvals = startvals, quiet = TRUE)

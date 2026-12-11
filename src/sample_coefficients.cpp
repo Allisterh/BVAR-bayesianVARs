@@ -17,7 +17,7 @@ using namespace arma;
 
 //Kastner and Huber 2019 JoF equation per equation
 void sample_PHI_factor(arma::mat& PHI, const arma::mat& PHI_prior,
-                       const arma::mat& Y, const arma::mat& X,
+                       const arma::mat& Y, const arma::mat& X, const int p,
                        const arma::mat& logvaridi, const arma::mat& V_prior,
                        const arma::mat& facload, const arma::mat& fac,
                        const bool& huge, const double floor,
@@ -55,14 +55,14 @@ void sample_PHI_factor(arma::mat& PHI, const arma::mat& PHI_prior,
     }
   }
   if(stable) {
-    stable_PHI(PHI, PHI_old, M, stable_lim);
+    stable_PHI(PHI, PHI_old, M, p, stable_lim);
   }
 }
 
 // sample_PHI samples VAR coefficients using the corrected triangular
 // algorithm as in Carrier, Chan, Clark & Marcellino (2021)
 void sample_PHI_chol(arma::mat& PHI, const arma::mat& PHI_prior, const arma::mat& Y,
-                     const arma::mat& X, const arma::mat& U, const arma::mat& logvar,
+                     const arma::mat& X, const int p, const arma::mat& U, const arma::mat& logvar,
                      const arma::mat& V_prior, const int M, const double floor,
                      const bool stable, const double stable_lim) {
   const arma::mat PHI_old = PHI;
@@ -99,12 +99,12 @@ void sample_PHI_chol(arma::mat& PHI, const arma::mat& PHI_prior, const arma::mat
     }
   }
   if(stable) {
-    stable_PHI(PHI, PHI_old, M, stable_lim);
+    stable_PHI(PHI, PHI_old, M, p, stable_lim);
   }
 }
 
 void sample_PHI(arma::mat& PHI, const arma::mat& PHI_prior,
-                const arma::mat& Y, const arma::mat& X,
+                const arma::mat& Y, const arma::mat& X, const int p,
                 const arma::mat& V_prior, const double floor, const bool stable, 
                 const double stable_lim, const std::string sigma_type,
                 const arma::mat& logvar, const arma::mat& facload, 
@@ -112,10 +112,10 @@ void sample_PHI(arma::mat& PHI, const arma::mat& PHI_prior,
                 const arma::mat& U, const int M) {
   if(sigma_type == "factor") {
     const arma::mat logvaridi = logvar.cols(0,M-1);
-    sample_PHI_factor(PHI, PHI_prior, Y, X, logvaridi, V_prior,
+    sample_PHI_factor(PHI, PHI_prior, Y, X, p, logvaridi, V_prior,
                       facload, fac, huge, floor, stable, stable_lim);
   } else if (sigma_type == "cholesky") {
-    sample_PHI_chol(PHI, PHI_prior, Y, X, U, logvar, V_prior, M, floor,
+    sample_PHI_chol(PHI, PHI_prior, Y, X, p, U, logvar, V_prior, M, floor,
                     stable, stable_lim);
   } else {
     Rcpp::stop("sample_PHI() unaware of 'sigma_type' " + sigma_type);
@@ -125,14 +125,14 @@ void sample_PHI(arma::mat& PHI, const arma::mat& PHI_prior,
 
 // [[Rcpp::export]]
 arma::mat sample_PHI_cholesky(const arma::mat& PHI, const arma::mat& PHI_prior,
-                              const arma::mat& Y, const arma::mat& X,
+                              const arma::mat& Y, const arma::mat& X, const int p,
                               const arma::mat& U, const arma::mat& logvar,
                               const arma::mat& V_prior,
                               const double floor, const bool stable,
                               const double stable_lim){
   const int M = Y.n_cols;
   arma::mat PHI_ret = PHI;
-  sample_PHI_chol(PHI_ret, PHI_prior, Y, X, U, logvar, V_prior, M, floor, stable, stable_lim);
+  sample_PHI_chol(PHI_ret, PHI_prior, Y, X, p, U, logvar, V_prior, M, floor, stable, stable_lim);
   return(PHI_ret);
 }
 

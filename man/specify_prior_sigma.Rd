@@ -5,8 +5,7 @@
 \title{Specify prior on Sigma}
 \usage{
 specify_prior_sigma(
-  data = NULL,
-  M = ncol(data),
+  data,
   type = c("factor", "cholesky"),
   factor_factors = 1L,
   factor_restrict = c("none", "upper"),
@@ -48,11 +47,8 @@ specify_prior_sigma(
 )
 }
 \arguments{
-\item{data}{Optional. Data matrix (can be a time series object). Each of
-\eqn{M} columns is assumed to contain a single time-series of length
-\eqn{T}.}
-
-\item{M}{positive integer indicating the number of time-series of the VAR.}
+\item{data}{Either single integer indicating the number of endogenous
+variables, or data matrix with observations of one variable per column.}
 
 \item{type}{character, one of \code{"factor"} (the default) or \code{"cholesky"},
 indicating which decomposition to be applied to the covariance-matrix.}

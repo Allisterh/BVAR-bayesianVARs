@@ -6,6 +6,7 @@
 \usage{
 \method{predict}{bayesianVARs_bvar}(
   object,
+  exogen = NULL,
   ahead = 1L,
   each = 1L,
   stable = TRUE,

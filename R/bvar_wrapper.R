@@ -36,8 +36,12 @@
 #'\phi_i(h_{i,t-1}-\mu_i),\sigma_i^2)} for \eqn{i=1,\dots,M} and
 #'\eqn{h_{M+j,t}\sim N(\phi_ih_{M+j,t-1},\sigma_{M+j}^2)} for \eqn{j=1,\dots,r}.
 #'
-#'@param data Data matrix (can be a time series object). Each of \eqn{M} columns
-#'  is assumed to contain a single time-series of length \eqn{T}.
+#'@param data Data matrix (can be a time series object) of endogenous variables.
+#'  Each of \eqn{M} columns is assumed to contain a single time-series of length
+#'  \eqn{T}.
+#'@param exogen Optional. Data matrix of exogenous variables with observations
+#'  of one variable per column. `tail(exogen, nrow(data)-lags)` will be used for
+#'  estimation, i.e. exogen must have at least `nrow(data)-lags` rows.
 #'@param lags Integer indicating the order of the VAR, i.e. the number of lags
 #'  of the dependent variables included as predictors.
 #'@param draws single integer indicating the number of draws after the burnin
@@ -54,13 +58,13 @@
 #'  included. Or a numeric vector of length \eqn{M} indicating the (fixed) prior
 #'  standard deviations on the trend term. A single number will be recycled
 #'  accordingly. Default is \code{prior_trend=FALSE}.
-#'@param season single integer greater than 1 indicating the frequency when
-#'  seasonal dummy variables are included .
 #'@param prior_season Either \code{prior_season=FALSE} and no seasonal dummy
 #'  variables will be included. Or a matrix of dimension
 #'  `c(season-prior_intercept>0,M)` indicating the (fixed) prior standard
 #'  deviations on the seasonal terms. A single number will be recycled
 #'  accordingly. Default is \code{prior_season=FALSE}.
+#'@param season Optional. Single integer greater than 1 indicating the frequency
+#'  when seasonal dummy variables are included .
 #'@param prior_phi \code{bayesianVARs_prior_phi} object specifying prior for the
 #'  reduced form VAR coefficients. Best use constructor
 #'  \code{\link{specify_prior_phi}}.
@@ -192,27 +196,29 @@
 #' summary(mod)
 #'
 bvar <- function(data,
+                 exogen=NULL,
                  lags=1L,
                  draws=1000L,
                  burnin=1000L,
                  thin = 1L,
                  prior_intercept = 10,
                  prior_trend = FALSE,
-                 season = NULL,
                  prior_season = FALSE,
-                 prior_phi = specify_prior_phi(data = data, lags = lags, prior = "HS"),
-                 prior_sigma = specify_prior_sigma(data = data, type = "factor", quiet = TRUE),
+                 season = NULL,
+                 prior_phi = specify_prior_phi(data = data, exogen = exogen, 
+                                               lags = lags, prior = "HS"),
+                 prior_sigma = specify_prior_sigma(data = data, type = "factor", 
+                                                   quiet = TRUE),
                  sv_keep = "last",
                  expert_huge = FALSE,
                  abs_floor = 1e-100,
                  quiet=FALSE,
-                 startvals = get_startvals(prior_phi, prior_sigma, 
+                 startvals = get_startvals(data, exogen, prior_phi, prior_sigma, 
                                            prior_intercept, 
                                            prior_trend,
                                            ifelse(!is.null(season) & 
                                                     is.numeric(prior_season), 
-                                                  season, 0),
-                                           data)
+                                                  season, 0))
                       ){
 
 
@@ -246,14 +252,26 @@ bvar <- function(data,
   }
   if (is.null(colnames(Y_tmp))) {
     colnames(Y_tmp) <- paste("y", 1:ncol(Y_tmp), sep = "")
-    warning(paste("No column names supplied in data, using:",
-                  paste(colnames(Y_tmp), collapse = ", "), ", instead."))
+    # warning(paste("No column names supplied in data, using:",
+    #               paste(colnames(Y_tmp), collapse = ", "), ", instead."))
   }
   colnames(Y_tmp) <- make.names(colnames(Y_tmp))
   # embed: get lagged values
   X <- embed(Y_tmp, dimension = lags + 1)[, -(1:M)]
   if(lags > 0L){
     colnames(X) <- paste0(colnames(Y_tmp), ".l", sort(rep(1:lags,M)))
+  }
+  
+  if(!is.null(exogen)) {
+    if(nrow(exogen) < nrow(X)) {
+      stop("'exogen' has too few observations!")
+    }
+    if(is.null(colnames(exogen))) {
+      colnames(exogen) <- paste0("x", 1:ncol(X))
+    }
+    colnames(exogen) <- make.names(colnames(exogen))
+    X <- cbind(X, tail(exogen, nrow(X)))
+    K <- K + ncol(exogen)
   }
   
   if(is.logical(prior_intercept)){
@@ -482,6 +500,7 @@ bvar <- function(data,
                                        M,
                                        Tobs,
                                        K,
+                                       lags,
                                        draws,
                                        burnin,
                                        thin,

@@ -5,12 +5,12 @@
 \title{Specify prior on PHI}
 \usage{
 specify_prior_phi(
-  data = NULL,
-  M = ncol(data),
+  data,
   lags = 1L,
   prior = "HS",
   priormean = 0,
   stable = FALSE,
+  exogen = NULL,
   DL_a = "1/K",
   R2D2_a = 0.1,
   R2D2_b = 0.5,
@@ -30,11 +30,8 @@ specify_prior_phi(
 )
 }
 \arguments{
-\item{data}{Optional. Data matrix (can be a time series object). Each of
-\eqn{M} columns is assumed to contain a single time-series of length
-\eqn{T}.}
-
-\item{M}{positive integer indicating the number of time-series of the VAR.}
+\item{data}{Either single integer indicating the number of endogenous
+variables, or data matrix with observations of one variable per column.}
 
 \item{lags}{positive integer indicating the order of the VAR, i.e. the number
 of lags of the dependent variables included as predictors.}
@@ -55,6 +52,10 @@ VAR coefficients of the respective VAR equations.}
 'stable' parameter space, see 'Details'. If \code{stable=TRUE}, the prior assigns
 zero support to parameter values that fail the stability criterion, and
 corresponding draws are rejected.}
+
+\item{exogen}{Optional. For a VAR with exogenous variables \code{exogen} is either
+a single integer indicating the number of exogenous variables, or the data
+matrix with observations of one variable per column.}
 
 \item{DL_a}{(Single) positive real number. The value is interpreted as the
 concentration parameter for the local scales. Smaller values enforce heavier

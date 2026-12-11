@@ -118,7 +118,7 @@ void Sigma_pred_uncond(arma::mat& Sigma_large,
                  const arma::mat& Sigma,
                  const int M,
                  const int p,
-                 const int K
+                 const int k
 ){
   arma::mat tmp_mat(arma::size(Sigma_large));
 
@@ -134,8 +134,8 @@ void Sigma_pred_uncond(arma::mat& Sigma_large,
         tmp_mat.rows(0,M-1).cols(0,std::min(n_ahead,p)*M-1) * PHI.rows(0, std::min(n_ahead,p)*M-1);
       Sigma_large.cols(M, p*M-1) = tmp_mat.cols(0, (p-1)*M-1);
       // Fill lower triangle from upper (in place)
-      for(int i = 0; i<K; ++i) {
-        for(int j = i+1; j<K; ++j) {
+      for(int i = 0; i<k; ++i) {
+        for(int j = i+1; j<k; ++j) {
           Sigma_large(j,i) = Sigma_large(i,j);
         }
       }
@@ -187,6 +187,8 @@ Rcpp::NumericVector predh(const arma::mat& logvar_T, const arma::ivec& ahead,
 // [[Rcpp::export]]
 Rcpp::List out_of_sample(const int& each,
                          const arma::rowvec& Y_last_p,
+                         const bool exogen,
+                         const arma::mat& exogen_data,
                          const arma::cube& PHI,
                          const arma::mat& U,
                          const arma::cube& facload,
@@ -214,8 +216,10 @@ Rcpp::List out_of_sample(const int& each,
   const int ahead_length = ahead.n_elem;
   const int max_ahead = arma::max(ahead);
   const int M = PHI.n_cols;
-  const int K = Y_last_p.n_elem;
-  const int lags = K/M;
+  const int k = Y_last_p.n_elem;
+  const int lags = k/M;
+  const int K = k + (exogen ? exogen_data.n_cols : 0);
+  
   const bool anySV = sv_indicator.n_elem > 0;
   int factors = logvar_T.n_rows;
   factors += -M;
@@ -233,12 +237,13 @@ Rcpp::List out_of_sample(const int& each,
   arma::mat LPL_sub_draws(LPL_sub_draws_rcpp.begin(), LPL_sub_draws_rcpp.nrow(), LPL_sub_draws_rcpp.ncol(), false);
 
   // create objects needed for intermediate storage
+  const arma::uword kSig = std::max(k,M);
   arma::mat facload_mat;
   arma::vec u_vec;
   arma::mat Sigma(M,M);
   arma::mat Sigma_chol(M,M);
-  arma::cube Sigma_comp(K, K, each ,arma::fill::zeros);
-  arma::mat Sigma_large_tmp(K, K);
+  arma::cube Sigma_comp(kSig, kSig, each ,arma::fill::zeros);
+  arma::mat Sigma_large_tmp(kSig, kSig);
   arma::vec logvar_pred_mean(sv_indicator.n_elem);
   arma::vec logvar_pred_variance(sv_indicator.n_elem);
   arma::vec rand_vec_logvar(sv_indicator.n_elem);
@@ -265,7 +270,10 @@ Rcpp::List out_of_sample(const int& each,
 
       arma::rowvec predictive_mean(M, arma::fill::zeros);
       if(lags>0) {
-        predictive_mean += predictive_mean_lags * PHI.slice(r).head_rows(K);
+        predictive_mean += predictive_mean_lags * PHI.slice(r).head_rows(k);
+      }
+      if(exogen) {
+        predictive_mean += exogen_data.row(i) * PHI.slice(r).rows(k,K-1);
       }
       if(intercept){
         predictive_mean += PHI.slice(r).row(K);
@@ -312,7 +320,7 @@ Rcpp::List out_of_sample(const int& each,
                     logvar_pred.as_row(), factors,
                     M, u_vec, false);
         Sigma_large_tmp = Sigma_comp.slice(j);
-        Sigma_pred_uncond(Sigma_large_tmp, i, PHI.slice(r), Sigma, M, lags, K);
+        Sigma_pred_uncond(Sigma_large_tmp, i, PHI.slice(r), Sigma, M, lags, k);
         Sigma_comp.slice(j) = Sigma_large_tmp;
         if(i == ahead(counter) - 1){
 
@@ -458,9 +466,8 @@ void abs_floor2(double& x, const double y, const double floor) {
   }
 }
 
-bool is_stable(const arma::mat& PHI, const int M, const double lim) {
+bool is_stable(const arma::mat& PHI, const int M, const int p, const double lim) {
   bool res;
-  const arma::uword p = PHI.n_rows / M;
   if(p>0) {
     arma::mat companion(p*M, p*M, arma::fill::zeros);
     companion.submat(0,0,p*M-1,M-1) = PHI.head_rows(p*M);
@@ -476,8 +483,9 @@ bool is_stable(const arma::mat& PHI, const int M, const double lim) {
   return res;
 }
 
-void stable_PHI(arma::mat& PHI, const arma::mat& PHI_old, const int M, const double lim) {
-  if(!is_stable(PHI, M, lim)){
+void stable_PHI(arma::mat& PHI, const arma::mat& PHI_old, const int M, 
+                const int p, const double lim) {
+  if(!is_stable(PHI, M, p, lim)){
     PHI = PHI_old;
   }
 }

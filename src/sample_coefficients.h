@@ -4,7 +4,7 @@
 #include <RcppArmadillo.h>
 
 void sample_PHI(arma::mat& PHI, const arma::mat& PHI_prior,
-                const arma::mat& Y, const arma::mat& X,
+                const arma::mat& Y, const arma::mat& X, const int p,
                 const arma::mat& V_prior, const double floor, const bool stable, 
                 const double stable_lim, const std::string sigma_type,
                 const arma::mat& logvar, const arma::mat& facload, 

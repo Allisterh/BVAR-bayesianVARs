@@ -36,7 +36,7 @@ check_restrictions <- function(x, restrictions) {
 
 choices_sigma_type <- list(
 	cholesky = list(
-		prior=specify_prior_sigma(M=ncol(train_data), type="cholesky", cholesky_heteroscedastic=FALSE),
+		prior=specify_prior_sigma(data=ncol(train_data), type="cholesky", cholesky_heteroscedastic=FALSE),
 		n_shocks = ncol(train_data),
 		restrictions_B0 = restrictions_B0,
   		restrictions_facload = NULL,
@@ -46,7 +46,7 @@ choices_sigma_type <- list(
   		}
 	),
 	factor = list(
-		prior=specify_prior_sigma(M=ncol(train_data), type="factor", factor_factors=2L, factor_heteroskedastic=FALSE),
+		prior=specify_prior_sigma(data=ncol(train_data), type="factor", factor_factors=2L, factor_heteroskedastic=FALSE),
 		n_shocks = 2,
 		restrictions_B0 = NULL,
   		restrictions_facload = restrictions_facload,

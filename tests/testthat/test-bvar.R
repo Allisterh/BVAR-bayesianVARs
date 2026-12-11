@@ -251,6 +251,19 @@ test_that("VAR(0) with deterministic regressors", {
   }
 })
 
+test_that("VARX", {
+  data <- usmacro_growth[1:15,c("GDPC1","CPIAUCSL","FEDFUNDS")]
+  exo <- usmacro_growth[1:15,c("UMCSENTx","S&P 500")]
+  data_test <- usmacro_growth[16:18,c("GDPC1","CPIAUCSL","FEDFUNDS")]
+  exo_test <- usmacro_growth[16:18,c("UMCSENTx","S&P 500")]
+  lags <- c(0L, 1L, 3L)
+  for(p in lags) {
+    mod <- expect_no_condition(bvar(data, exo, lags = p, draws = 10L, burnin = 0L, quiet = TRUE))
+    pred <- expect_no_condition(predict(mod, exogen = exo_test, ahead = 1:3, stable = FALSE,
+                    LPL = TRUE, Y_obs = data_test, quiet = TRUE))
+  }
+})
+
 test_that("flat prior cholesky", {
   data <- usmacro_growth[,c("GDPC1","CPIAUCSL","FEDFUNDS")]
   phi <- specify_prior_phi(data = data, lags = 2L, prior = "normal",
@@ -326,7 +339,7 @@ test_that("geweke test sample_phi_cholesky", {
 
     # simulate unobservables|oberservables
     PHI_draws[,,r] <- PHI <- bayesianVARs:::sample_PHI_cholesky(PHI, PHI_prior, Y,
-                                                                X, U, logvar_mat,
+                                                                X, K/M, U, logvar_mat,
                                                                 V_prior,
                                                                 0,
                                                                 FALSE,

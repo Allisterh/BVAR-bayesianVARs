@@ -13,6 +13,7 @@ List bvar_cpp(const arma::mat& Y,
               const int& M,
               const int& T,
               const int& K,
+              const int& p,
               const int& draws,
               const int& burnin,
               const int& thin,
@@ -49,7 +50,7 @@ List bvar_cpp(const arma::mat& Y,
   std::string priorPHI = priorPHI_in["prior"];
   
   if(stable) {
-    if(!is_stable(PHI, M, stable_lim)) {
+    if(!is_stable(PHI, M, p, stable_lim)) {
       Rcpp::stop("Starting value for PHI does not fulfill stable criterion, although prior on PHI is specified to do so. See, ?specify_prior_phi and ?get_startvals!");
     }
   }
@@ -500,7 +501,7 @@ List bvar_cpp(const arma::mat& Y,
     single_bvar(PHI, PHI_priorvariance, a, c, psi, lambda, xi, varpi, U, u, 
                 U_priorvariance, a_U, b_U, c_U, psi_U, lambda_U, xi_U, varpi_U, 
                 armafacload, armafac, armatau2, armalambda2, logvar, logvar0, 
-                sv_para, mixind, rep, burnin, Y, X, K, T, M, i_mat, groups, 
+                sv_para, mixind, rep, burnin, Y, X, K, T, M, p, i_mat, groups, 
                 PHI_priormean, priorPHI, intercept, priorIntercept, trend,
                 priorTrend, isSeason, season, priorSeason, a_hyper, 
                 DL_plus, b, a_vec, a_weight, norm_consts, c_vec, c_rel_a, 
