@@ -1442,8 +1442,7 @@ specify_prior_sigma <- function(data,
         prior_sigma_cpp[["cholesky_a_vec"]] <- cholesky_DL_a[,1]
         prior_sigma_cpp[["cholesky_a_weight"]] <- cholesky_DL_a[,2]
         # precompute log normalizing constants of hyperprior
-        prior_sigma_cpp[["cholesky_norm_consts"]] <- 0.5^prior_sigma_cpp[["cholesky_a_vec"]] -
-          lgamma(prior_sigma_cpp[["cholesky_a_vec"]])
+        prior_sigma_cpp[["cholesky_norm_consts"]] <- lgamma(prior_sigma_cpp[["cholesky_a_vec"]])
         prior_sigma_cpp[["cholesky_a"]] <- prior_sigma_cpp[["cholesky_a_vec"]][1] #initial value
 
       }
