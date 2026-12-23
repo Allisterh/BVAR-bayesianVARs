@@ -119,7 +119,6 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
     }
     if(!base::isFALSE(season)) {
       PHI[(nrow(PHI)-remainingseasons + 1L):nrow(PHI),] <- runif(series*remainingseasons, -1, 1)*sample(c(-1,1), series*remainingseasons, replace = TRUE)
-      theseason <- 1L
     }
   } else {
     dimPHI <- dim(PHI)
@@ -144,12 +143,19 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
     cnPHI <- c(cnPHI, "trend")
   }
   if(!base::isFALSE(season)) {
-    cnPHI <- c(cnPHI, paste0("sd", 1:season))
+    cnPHI <- c(cnPHI, paste0("s", 1:season))
     cnPHI <- head(cnPHI, K)
   }
   rownames(PHI) <- cnPHI
   colnames(PHI) <- cnY
   if(sigma_type == "factor") {
+    if(identical(factor_facload, "sparse")) {
+      if(factor_factors == 0L) {
+        factor_facload <- "dense" # no loadings to simulate, avoids crash in fsvsim()
+      } else if(series < factor_factors + 2L) {
+        stop("'factor_facload=\"sparse\"' requires 'series >= factor_factors + 2'. Use \"dense\" or supply a matrix!")
+      }
+    }
     fsv <- factorstochvol::fsvsim(n = n, series = series, factors = factor_factors,
                                   facload = factor_facload, idipara = factor_idipara,
                                   facpara = factor_facpara, 
@@ -173,20 +179,25 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
       Dpara <- cbind(-10, runif(series, 0.85,0.98), runif(series, .1,.3))
     } else {
       if(length(cholesky_Dpara) == 3L) {
-        Dpara <- matrix(D_para, series, 3, byrow = TRUE)
+        Dpara <- matrix(cholesky_Dpara, series, 3, byrow = TRUE)
       } else if (is.matrix(cholesky_Dpara)) {
         if(!identical(dim(cholesky_Dpara), c(series, 3L))) {
           stop("'cholesky_Dpara' must either be of length 3, or a matrix of dimension c(series,3L)!")
         }
         Dpara <- cholesky_Dpara        
+      } else {
+        stop("'cholesky_Dpara' is of wrong dimensions!")
       }
     }
-    if(any(abs(Dpara[,2])>=1)) {
-      stop("All entries of the 2. column of 'cholesky_Dpara' have to be smaller than 1 in absolute values!")
+    if(heteroskedastic) {
+      if(any(abs(Dpara[,2])>=1)) {
+        stop("All entries of the 2. column of 'cholesky_Dpara' have to be smaller than 1 in absolute values!")
+      }
+      if(any(Dpara[,3]<=0)) {
+        stop("All entries of the 3. column of 'cholesky_Dpara' have to be greater than 0!")
+      }
     }
-    if(any(Dpara[,3]<=0)) {
-      stop("All entries of the 3. column of 'cholesky_Dpara' have to be greater than 0!")
-    }
+    colnames(Dpara) <- c("mu", "phi", "sigma")
     fsv <- factorstochvol::fsvsim(n = n, series = series, factors = 0L,
                                   idipara = Dpara, heteroskedastic = rep(heteroskedastic, series))
     resi <- t(backsolve(U, t(fsv[["y"]]), transpose = TRUE))
@@ -196,12 +207,12 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
   
   if(is.null(y_init)) {
     y_init <- matrix(0L, series, lags)
-    if(stable & intercept) {
+    if(stable & intercept & lags > 0L) {
       tosolve <- diag(series)
       for(l in seq_len(lags)) {
         tosolve <- tosolve - PHI[(series*(l-1L)+1L):(l*series),]
       }
-      y_init <- matrix(as.vector(solve(tosolve, PHI[lags*series+1L,])), series, lags)
+      y_init <- matrix(as.vector(solve(t(tosolve), PHI[lags*series+1L,])), series, lags)
     }  
   } else {
     if(!identical(dim(y_init), c(series, lags)) | !is.numeric(y_init)) {
@@ -209,11 +220,13 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
     }
   }
   
+  theseason <- 1L
   y_lags <- y_init
   y <- matrix(as.numeric(NA), n, series)
   for(tidx in seq_len(n)) {
+    y[tidx,] <- resi[tidx,] 
     if(lags>0){
-      y[tidx,] <- as.vector(y_lags)%*%PHI[1:(series*lags),] + resi[tidx,] 
+      y[tidx,] <- y[tidx,] + as.vector(y_lags)%*%PHI[1:(series*lags),] 
     }
     if(intercept) {
       y[tidx,] <- y[tidx,] + PHI[(series*lags)+1L,]
@@ -222,18 +235,20 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
       y[tidx,] <- y[tidx,] + tidx*PHI[(series*lags)+intercept+1L,]
     }
     if(!base::isFALSE(season)) {
-      theseason <- theseason + 1L
       if(theseason>season) {
         theseason <- 1L
       }
       if(!intercept | theseason != season) {
         y[tidx,] <- y[tidx,] + tail(PHI, remainingseasons)[theseason,] 
       }
+      theseason <- theseason + 1L
     }
     if(lags>1){
       y_lags[,2:lags] <- y_lags[,1:(lags-1L)]
     } 
-    y_lags[,1] <- y[tidx,]
+    if(lags>0L) {
+      y_lags[,1] <- y[tidx,]
+    }
   }
   colnames(y) <- cnY
   res <- list()
