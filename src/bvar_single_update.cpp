@@ -112,7 +112,6 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
   //----2) Draw Sigma_t
   if(sigma_type == "cholesky") {
     // Draw hyperparameters of hierarchical priors
-    u = U(U_upper_indices);
     if(priorU == "DL" || priorU == "GT" || priorU == "SSVS" || priorU == "HS" ||
        priorU == "HMP") {
       sample_V_i_U(U_priorvariance, a_U, c_U, lambda_U, psi_U, xi_U, varpi_U, 
@@ -139,5 +138,7 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
     Rprintf("\nsample_sigma() failed in run %i. Rethrowing exception:", rep+1);
     throw;
   }
-  u = U(U_upper_indices);
+  if(sigma_type == "cholesky") {
+    u = U(U_upper_indices);
+  }
 }
