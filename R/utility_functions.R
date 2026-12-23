@@ -2827,7 +2827,7 @@ predict.bayesianVARs_bvar <- function(object, exogen = NULL, ahead = 1L, each = 
     stop("At least one of 'simulate_predictive' or 'LPL' must be set 'TRUE'!")
   }
 
-  if(stable){
+  if(stable & object[["config"]][["lags"]]>0){
     if(!inherits(object, "bayesianVARs_bvar_stable")){
       if(!quiet){
         cat("'stable=TRUE': Calling 'stable_bvar()' to discard those posterior
