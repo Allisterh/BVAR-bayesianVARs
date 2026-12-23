@@ -390,6 +390,14 @@ bvar <- function(data,
   prior_phi <- validate_baysesianVARs_prior_phi(prior_phi)
   if(prior_phi[["general_settings"]][["M"]] != M) stop(paste0("Object 'prior_phi' is specified for ", prior_phi[["general_settings"]][["M"]], "time series. 'data', however, consists of ", M, "time series!"))
   if(prior_phi[["general_settings"]][["lags"]] != lags) stop("Lag-length 'lags' does not coincide with lag-length specified in object 'prior_phi'!")
+  # number of exogenous variables: PHI0 has lags*M+ncol(exogen) rows
+  n_exogen <- K - lags*M
+  n_exogen_prior <- nrow(prior_phi[["general_settings"]][["PHI0"]]) - lags*M
+  if(n_exogen_prior != n_exogen) {
+    stop(paste0("Object 'prior_phi' is specified for ", n_exogen_prior,
+                " exogenous variable(s). 'exogen', however, consists of ", n_exogen,
+                " variable(s)! Please supply the same 'exogen' to 'specify_prior_phi()' and 'bvar()'."))
+  }
 
   # if(!inherits(prior_sigma, "bayesianVARs_prior_sigma")){
   #   stop("Argument 'prior_sigma' must be of class 'bayesianVARs_prior_sigma'. Please use helper function 'specify_prior_sigma()'!")
@@ -442,7 +450,7 @@ bvar <- function(data,
   #   intercept <- TRUE
   # }
   PHI0 <- matrix(0, K+intercept+trend+isSeason*(season-intercept), M) # prior mean of intercept is 0
-  if(lags>0L){
+  if(K>0L){
     PHI0[1:K,] <- prior_phi[["general_settings"]][["PHI0"]] 
   }
 # return(list(intercept=intercept, trend=trend, isSeason = isSeason, priorIntercept = priorIntercept,
@@ -473,9 +481,9 @@ bvar <- function(data,
     Sigma_flat <- (S_post)/(M +2 + Tobs - M - 1)
 
     # standard errors of flat phi posterior estimates, except those of deterministic terms
-    sigma_phi <- matrix(sqrt( rep(diag(Sigma_flat), each = K) * rep(diag(V_post_flat[1:K, 1:K]), M)), K, M)
-    if(length(sigma_phi)!=lags*M^2){
-      stop(paste0(length(sigma_phi), " length(sigma_phi)!= lags*M^2"))
+    sigma_phi <- matrix(sqrt( rep(diag(Sigma_flat), each = K) * rep(diag(V_post_flat[1:K, 1:K, drop = FALSE]), M)), K, M)
+    if(length(sigma_phi)!=K*M){
+      stop(paste0(length(sigma_phi), " length(sigma_phi)!= K*M"))
     }
     # scale tau
     prior_phi[["prior_phi_cpp"]][["SSVS_tau0"]] <- prior_phi[["general_settings"]][["SSVS_c0"]]*sigma_phi

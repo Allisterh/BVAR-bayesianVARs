@@ -264,6 +264,25 @@ test_that("VARX", {
   }
 })
 
+test_that("bvar() checks that prior_phi matches exogen", {
+  data <- usmacro_growth[1:15,c("GDPC1","CPIAUCSL","FEDFUNDS")]
+  exo <- usmacro_growth[1:15,c("UMCSENTx","S&P 500")]
+  for(p in c(0L, 1L)) {
+    phi_none <- specify_prior_phi(data, lags = p)
+    phi_one <- specify_prior_phi(data, lags = p, exogen = exo[, 1, drop = FALSE])
+    phi_both <- specify_prior_phi(data, lags = p, exogen = exo)
+    # 'exogen' missing in prior_phi, wrong number of variables, missing in bvar()
+    expect_error(bvar(data, exo, lags = p, draws = 1L, burnin = 0L,
+                      prior_phi = phi_none, quiet = TRUE), "exogenous variable")
+    expect_error(bvar(data, exo, lags = p, draws = 1L, burnin = 0L,
+                      prior_phi = phi_one, quiet = TRUE), "exogenous variable")
+    expect_error(bvar(data, lags = p, draws = 1L, burnin = 0L,
+                      prior_phi = phi_both, quiet = TRUE), "exogenous variable")
+    expect_no_error(bvar(data, exo, lags = p, draws = 10L, burnin = 0L,
+                         prior_phi = phi_both, quiet = TRUE))
+  }
+})
+
 test_that("flat prior cholesky", {
   data <- usmacro_growth[,c("GDPC1","CPIAUCSL","FEDFUNDS")]
   phi <- specify_prior_phi(data = data, lags = 2L, prior = "normal",
