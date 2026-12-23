@@ -709,7 +709,8 @@ stable_bvar <- function(object, lim = 1, quiet = FALSE){
 
   stable_indicator <- vapply(
     seq.int(draws), FUN = function(i) {
-      comp <- get_companion(object[["PHI"]][,,i])
+      if(object[["config"]][["lags"]] == 0L) return(TRUE)
+      comp <- get_companion(object[["PHI"]][,,i], object[["config"]][["lags"]])
       bool <- if(max(Mod(eigen(comp, only.values = TRUE)[["values"]]))<lim) TRUE else FALSE
       bool
     },

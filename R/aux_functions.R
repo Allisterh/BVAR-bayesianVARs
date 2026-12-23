@@ -141,16 +141,15 @@ get_MP_V_prior <- function(lambda1=0.04, lambda2=0.0016, lambda3=10^3, sigma_sq 
 
 # Companion ---------------------------------------------------------------
 
-get_companion <- function(PHI){
+get_companion <- function(PHI, lags){
 
   M <- ncol(PHI)
-  p <- floor(nrow(PHI)/M)
-  K <- p*M
+  K <- lags*M
 
   companion <- matrix(0, K, K)
-  companion[,1:M] <- PHI[1:K,] # intercept is irrelevant for companion form
-  if(p>1){
-    companion[1:((p-1)*M), (M+1):(M+(p-1)*M)] <- diag((p-1)*M)
+  companion[,1:M] <- PHI[1:K,] # exogenous stuff is irrelevant for companion form
+  if(lags>1){
+    companion[1:((lags-1)*M), (M+1):(M+(lags-1)*M)] <- diag((lags-1)*M)
   }
 
   return(companion)
