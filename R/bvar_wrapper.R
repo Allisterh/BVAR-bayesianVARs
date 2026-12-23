@@ -267,7 +267,7 @@ bvar <- function(data,
       stop("'exogen' has too few observations!")
     }
     if(is.null(colnames(exogen))) {
-      colnames(exogen) <- paste0("x", 1:ncol(X))
+      colnames(exogen) <- paste0("x", 1:ncol(exogen))
     }
     colnames(exogen) <- make.names(colnames(exogen))
     X <- cbind(X, tail(exogen, nrow(X)))
@@ -284,17 +284,22 @@ bvar <- function(data,
     if(any(prior_intercept<0)){
       stop("'prior_intercept' can be either 'FALSE' or must be strictly positive!")
     }
-    # prior_intercept <- prior_intercept^2 # transform to variances
-    priorIntercept <- prior_intercept^2 # cpp expects variances
-    if(length(prior_intercept)==1L){
-      priorIntercept <- rep(priorIntercept, M)
-    }else if(length(prior_intercept)==M){
-      priorIntercept <- priorIntercept
-    }else{
-      stop(paste0("Argument 'prior_intercept' must be one of 'FALSE', a single numeric greater than 0, or a vector of length ", M, "."))
+    if(any(prior_intercept>0)){
+      # prior_intercept <- prior_intercept^2 # transform to variances
+      priorIntercept <- prior_intercept^2 # cpp expects variances
+      if(length(prior_intercept)==1L){
+        priorIntercept <- rep(priorIntercept, M)
+      }else if(length(prior_intercept)==M){
+        priorIntercept <- priorIntercept
+      }else{
+        stop(paste0("Argument 'prior_intercept' must be one of 'FALSE', a single numeric greater than 0, or a vector of length ", M, "."))
+      }
+      
+      intercept <- TRUE  
+    } else {
+      priorIntercept <- vector("numeric")
+      intercept <- FALSE
     }
-    
-    intercept <- TRUE
   }
   
   if(is.numeric(prior_intercept)){
@@ -354,7 +359,10 @@ bvar <- function(data,
         stop("if specified, 'season' must be greater equal than 1.")
       }
       dummies <- diag(season)
-      dummies <- dummies[rep_len(1:season, nrow(X)),,drop=FALSE]
+      dummies <- dummies[rep_len(1:season, Traw),,drop=FALSE]
+      if(lags>0){
+        dummies <- dummies[-c(1:lags),, drop=FALSE] 
+      }
       if(intercept){
         dummies <- dummies[,-season, drop=FALSE]
       }
@@ -366,11 +374,10 @@ bvar <- function(data,
     priorSeason <- prior_season^2 # cpp expects variances
     if(length(prior_season)==1L){
       priorSeason <- matrix(priorSeason, season - intercept, M)
-    }else if(is.matrix(prior_season)){
-      if(dim(prior_season) != c(as.integer(season - intercept), M)) {
+    }else if(is.matrix(priorSeason)){
+      if(!identical(dim(priorSeason), c(as.integer(season - intercept), M))) {
         stop("'prior_season' has wrong dimensions!")
       }
-      priorSeason <- prior_season
     }else{
       stop(paste0("Argument 'prior_season' must be one of 'FALSE', a single numeric greater than 0, or a matrix of dim c(", season-intercept,",", M, ")."))
     }
@@ -416,7 +423,7 @@ bvar <- function(data,
     cat("'expert_huge=TRUE' ignored. This setting is only available for a factor specification for the errors. See '?specify_prior_sigma'.\n")
   }
   
-  if(!expert_huge & prior_sigma[["prior_sigma_cpp"]][["type"]] == "factor" & (K+(prior_intercept>0))>= (1.2*Tobs) & !quiet) {
+  if(!expert_huge & prior_sigma[["prior_sigma_cpp"]][["type"]] == "factor" & ncol(X)>= (1.2*Tobs) & !quiet) {
     cat("Consider setting 'expert_huge=TRUE', because number of covariates per equation is larger that number of observations!\n")
   }
   
