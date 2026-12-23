@@ -139,4 +139,5 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
     Rprintf("\nsample_sigma() failed in run %i. Rethrowing exception:", rep+1);
     throw;
   }
+  u = U(U_upper_indices);
 }
