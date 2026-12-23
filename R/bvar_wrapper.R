@@ -544,7 +544,8 @@ bvar <- function(data,
                           prior_sigma = prior_sigma, prior_intercept = prior_intercept,
                           prior_trend = prior_trend, season = season, 
                           prior_season = prior_season,
-                          lags = lags, expert_huge = expert_huge, abs_floor = abs_floor)
+                          lags = lags, expert_huge = expert_huge, abs_floor = abs_floor,
+                          n_exogen = n_exogen)
   class(res[["PHI"]]) <- c("bayesianVARs_coef", "bayesianVARs_draws")
   class(res[["U"]]) <- "bayesianVARs_draws"
   class(res[["facload"]]) <- "bayesianVARs_draws"
@@ -567,6 +568,9 @@ bvar <- function(data,
   class(res) <- "bayesianVARs_bvar"
   if(prior_phi[["prior_phi_cpp"]][["stable"]]){
     class(res) <- c(oldClass(res), "bayesianVARs_bvar_stable")
+  }
+  if(n_exogen>0) {
+    class(res) <- c(oldClass(res), "bayesianVARs_bvarx")
   }
   res
 }

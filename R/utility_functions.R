@@ -2740,6 +2740,8 @@ get_startvals <- function(data, exogen = NULL, prior_phi, prior_sigma,
 #' data is supplied.
 #'
 #' @param object A `bayesianVARs_bvar` object, obtained from [`bvar()`].
+#' @param exogen Matrix of future values of the exogenous variables if 'object'
+#'   inherits class `bayesianVARs_bvarx`. Must have exactly `max(ahead)` rows.
 #' @param ahead Integer vector (or coercible to such), indicating the number of
 #'   steps ahead at which to predict.
 #' @param each Single integer (or coercible to such) indicating how often should
@@ -2750,7 +2752,7 @@ get_startvals <- function(data, exogen = NULL, prior_phi, prior_sigma,
 #' @param stable_lim postive numerical less-than or equal to 1. Only those
 #'   posterior draws are used for prediction for which all eigenvalues of the
 #'   companion form matrix have modulus less than `stable_lim`, see
-#'   [`stable_bvar()`]. Only used if `stable=TRUE`. 
+#'   [`stable_bvar()`]. Only used if `stable=TRUE`.
 #' @param simulate_predictive logical, indicating whether the posterior
 #'   predictive distribution should be simulated.
 #' @param LPL logical indicating whether `ahead`-step-ahead log predictive
@@ -2832,6 +2834,18 @@ predict.bayesianVARs_bvar <- function(object, exogen = NULL, ahead = 1L, each = 
   if(is.null(exogen)) {
     isExogen <- FALSE
     exogen <- matrix(0,0,0)
+  }
+  if(isExogen != inherits(object, "bayesianVARs_bvarx")){
+    if(isExogen) {
+      stop("'exogen' supplied, but the model was estimated without exogenous variables!")
+    } else {
+      stop("The model was estimated with exogenous variables. Please supply their future values via 'exogen'!")
+    }
+  }
+  if(isExogen) {
+    if(!identical(dim(exogen), c(max(ahead), object[["config"]][["n_exogen"]]))) {
+      stop("'exogen' is of wrong dimension: expected c(",max(ahead),",",object[["config"]][["n_exogen"]],").")
+    }
   }
 
   if(!simulate_predictive & !LPL){
