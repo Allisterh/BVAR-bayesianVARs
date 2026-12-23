@@ -293,7 +293,7 @@ Rcpp::List out_of_sample(const int& each,
         }
       }
       if(lags>1){
-        predictive_mean_lags.tail(K-M) = predictive_mean_lags.head(K-M);
+        predictive_mean_lags.tail(k-M) = predictive_mean_lags.head(k-M);
       }
       if(lags>0){
         predictive_mean_lags.head(M) = predictive_mean;
