@@ -2907,8 +2907,8 @@ predict.bayesianVARs_bvar <- function(object, exogen = NULL, ahead = 1L, each = 
   }
   sv_indicator <- as.integer(sv_indicator - 1L)
   
-  intercept <- object[["config"]][["prior_intercept"]] > 0
-  trend <- object[["config"]][["prior_trend"]] > 0
+  intercept <- any(object[["config"]][["prior_intercept"]] > 0)
+  trend <- any(object[["config"]][["prior_trend"]] > 0)
   isSeason <- object[["config"]][["season"]] > 0 && !base::isFALSE(object[["config"]][["prior_season"]])
   trend_start <- if(trend) as.integer(object[["datamat"]][nrow(object[["datamat"]]),"trend"]) else 0L
   season <- object[["config"]][["season"]]
