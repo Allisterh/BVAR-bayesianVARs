@@ -40,13 +40,14 @@ of lags of the dependent variables included as predictors.}
 \code{"DL"}, \code{"SSVS"}, \code{"HMP"} or \code{"normal"}.}
 
 \item{priormean}{real numbers indicating the prior means of the VAR
-coefficients. One single number means that the prior mean of all own-lag
-coefficients w.r.t. the first lag equals \code{priormean} and \code{0} else.
-A vector of length M means that the prior mean of the own-lag coefficients
-w.r.t. the first lag equals \code{priormean} and \code{0} else. If
-\code{priormean} is a matrix of dimension \code{c(lags*M,M)}, then each of
-the \eqn{M} columns is assumed to contain \code{lags*M} prior means for the
-VAR coefficients of the respective VAR equations.}
+coefficients. One single nonzero-number means that the prior mean of all
+own-lag coefficients w.r.t. the first lag equals \code{priormean} and
+\code{0} else. A vector of length ncol(data) means that the prior mean of
+the own-lag coefficients w.r.t. the first lag equals \code{priormean} and
+\code{0} else. If \code{priormean} is a matrix of dimension
+\code{c(lags*ncol(data)+ncol(exogen),ncol(data))}, then each column is
+assumed to contain the prior means for the VAR coefficients of the
+respective VAR equations.}
 
 \item{stable}{logical indicating whether the prior is restricted to the
 'stable' parameter space, see 'Details'. If \code{stable=TRUE}, the prior assigns
@@ -142,9 +143,9 @@ The first indicates the shape and the second the rate of the Gamma
 hyperprior on cross-lag coefficients. \code{HMP_lambda2} has only to be
 specified if \code{prior="HMP"}.}
 
-\item{normal_sds}{numeric vector of length \eqn{n}, where \eqn{n = lags M^2}
-is the number of all VAR coefficients (excluding the intercept), indicating
-the prior variances. A single number will be recycled accordingly! Must be
+\item{normal_sds}{numeric vector of length \eqn{n}, where \code{n = ncol(data)*(lags*ncol(data)+ncol(exogen))} is the number of all VAR
+coefficients (excluding intercept, trend and season), indicating the prior
+standard deviations. A single number will be recycled accordingly! Must be
 positive. \code{normal_sds} has only to be specified if
 \code{prior="normal"}.}
 
@@ -152,8 +153,9 @@ positive. \code{normal_sds} has only to be specified if
 \code{"covariate-wise"}, \code{"olcl-lagwise"} \code{"fol"} indicating the
 sub-groups of the semi-global(-local) modifications to HS, R2D2, NG, DL and
 SSVS prior. Works also with user-specified indicator matrix of dimension
-\code{c(lags*M,M)}.  Only relevant if \code{prior="HS"}, \code{prior="DL"},
-\code{prior="R2D2"}, \code{prior="NG"} or \code{prior="SSVS"}.}
+\code{c(lags*ncol(data)+ncol(exogen),ncol(data))}.  Only relevant if
+\code{prior="HS"}, \code{prior="DL"}, \code{prior="R2D2"}, \code{prior="NG"} or
+\code{prior="SSVS"}.}
 
 \item{stable_lim}{positive numerical less-than or equal to 1. Only those
 posterior draws for which all eigenvalues of the companion form matrix have

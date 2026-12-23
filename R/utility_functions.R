@@ -1861,13 +1861,14 @@ validate_baysesianVARs_prior_phi <- function(x) {
 #'@param prior character, one of \code{"HS"}, \code{"R2D2"}, `"NG"`,
 #'  \code{"DL"}, \code{"SSVS"}, \code{"HMP"} or \code{"normal"}.
 #'@param priormean real numbers indicating the prior means of the VAR
-#'  coefficients. One single number means that the prior mean of all own-lag
-#'  coefficients w.r.t. the first lag equals \code{priormean} and \code{0} else.
-#'  A vector of length M means that the prior mean of the own-lag coefficients
-#'  w.r.t. the first lag equals \code{priormean} and \code{0} else. If
-#'  \code{priormean} is a matrix of dimension \code{c(lags*M,M)}, then each of
-#'  the \eqn{M} columns is assumed to contain \code{lags*M} prior means for the
-#'  VAR coefficients of the respective VAR equations.
+#'  coefficients. One single nonzero-number means that the prior mean of all
+#'  own-lag coefficients w.r.t. the first lag equals \code{priormean} and
+#'  \code{0} else. A vector of length ncol(data) means that the prior mean of
+#'  the own-lag coefficients w.r.t. the first lag equals \code{priormean} and
+#'  \code{0} else. If \code{priormean} is a matrix of dimension
+#'  \code{c(lags*ncol(data)+ncol(exogen),ncol(data))}, then each column is
+#'  assumed to contain the prior means for the VAR coefficients of the
+#'  respective VAR equations.
 #'@param stable logical indicating whether the prior is restricted to the
 #'  'stable' parameter space, see 'Details'. If `stable=TRUE`, the prior assigns
 #'  zero support to parameter values that fail the stability criterion, and
@@ -1948,17 +1949,19 @@ validate_baysesianVARs_prior_phi <- function(x) {
 #'  The first indicates the shape and the second the rate of the Gamma
 #'  hyperprior on cross-lag coefficients. \code{HMP_lambda2} has only to be
 #'  specified if \code{prior="HMP"}.
-#'@param normal_sds numeric vector of length \eqn{n}, where \eqn{n = lags M^2}
-#'  is the number of all VAR coefficients (excluding the intercept), indicating
-#'  the prior variances. A single number will be recycled accordingly! Must be
+#'@param normal_sds numeric vector of length \eqn{n}, where `n =
+#'  ncol(data)*(lags*ncol(data)+ncol(exogen))` is the number of all VAR
+#'  coefficients (excluding intercept, trend and season), indicating the prior
+#'  standard deviations. A single number will be recycled accordingly! Must be
 #'  positive. \code{normal_sds} has only to be specified if
 #'  \code{prior="normal"}.
 #'@param global_grouping One of \code{"global"}, \code{"equation-wise"},
 #'  \code{"covariate-wise"}, \code{"olcl-lagwise"} \code{"fol"} indicating the
 #'  sub-groups of the semi-global(-local) modifications to HS, R2D2, NG, DL and
 #'  SSVS prior. Works also with user-specified indicator matrix of dimension
-#'  \code{c(lags*M,M)}.  Only relevant if \code{prior="HS"}, \code{prior="DL"},
-#'  \code{prior="R2D2"}, `prior="NG"` or \code{prior="SSVS"}.
+#'  \code{c(lags*ncol(data)+ncol(exogen),ncol(data))}.  Only relevant if
+#'  \code{prior="HS"}, \code{prior="DL"}, \code{prior="R2D2"}, `prior="NG"` or
+#'  \code{prior="SSVS"}.
 #'@param ... Do not use!
 #'@param stable_lim positive numerical less-than or equal to 1. Only those
 #'  posterior draws for which all eigenvalues of the companion form matrix have
@@ -2016,10 +2019,10 @@ specify_prior_phi <- function(data,
                               ...){
   
   prior_phi_cpp <- new_baysesianVARs_prior_phi_cpp()
-  prior_phi_cpp[["prior"]] <-  if( lags > 0L) prior else "nothing"
+  prior_phi_cpp[["prior"]] <-  if( lags > 0L | !is.null(exogen)) prior else "nothing"
   dots <- list(...)
 
-  if(!(prior %in% c("DL", "HMP", "SSVS", "normal", "R2D2", "SL", "HS", "NG")) & (lags > 0L)){
+  if(!(prior %in% c("DL", "HMP", "SSVS", "normal", "R2D2", "HS", "NG")) & (lags > 0L | !is.null(exogen))){
     stop("Argument 'prior' must be one of 'DL', 'HS', 'NG', 'SSVS', 'HMP' or 'normal'.")
   }
   if(prior == "HMP" & !is.null(exogen)) {
@@ -2059,14 +2062,15 @@ specify_prior_phi <- function(data,
   }
   prior_phi_cpp[["stable_lim"]] <- stable_lim
   
-  if(lags==0L){
+  # if(lags==0L){
     # general_settings <- list(M = M, lags = lags, PHI0 = matrix(0,0,M), PHI_tol = 
     #                            numeric(1L), 
     #                          # global_grouping = character(1L), 
     #                          i_mat = matrix(0L,0,M), SSVS_semiautomatic = logical(1L),
     #                          SSVS_c1 = SSVS_c1, SSVS_c0 = SSVS_c0)
     # nothing to do, general_settings is created outside as if lags==0L
-  } else {
+  # } else 
+    if (lags!=0L | !is.null(exogen)) {
     if(prior %in% c("DL", "SSVS",  "R2D2", "HS", "NG")){
       if(is.character(global_grouping)){
         if(!(global_grouping %in% c("global", "equation-wise", "covariate-wise", "fol", "olcl-lagwise"))){
@@ -2074,27 +2078,27 @@ specify_prior_phi <- function(data,
            'equation-wise', 'covariate-wise', 'olcl-lagwise' or 'fol'.")
         }
       }
-      
+      i_mat <- matrix(1L, K, M)
       if(all(is.numeric(global_grouping))){
         i_mat <- global_grouping
         if(!(identical(dim(i_mat), as.integer(c(K,M))) & all(is.numeric(i_mat))) )
           stop("Argument 'global_grouping' is not of dimension 'c(lags*M+ncol(exogen),M)'!")
       }else if(global_grouping=="global"){
-        i_mat <- matrix(1L, K, M)
-      }else if(global_grouping=="fol"){
-        i_mat <- matrix(1L, K, M)
-        diag(i_mat[1:M,1:M]) <- 2L
-      }else if(global_grouping=="olcl-lagwise"){
-        i_mat <- matrix(1L, K, M)
-        diag(i_mat[1:M,1:M]) <- 2L
-        if(lags>1){
-          for (j in 1:(lags-1)) {
-            i_mat[(j*M+1):((j+1)*M),] <- i_mat[((j-1)*M+1):(j*M),] + 2L
+        # i_mat <- matrix(1L, K, M)
+      }else if(global_grouping=="fol" | global_grouping == "olcl-lagwise"){
+        # i_mat <- matrix(1L, K, M)
+        if(lags>0){
+          diag(i_mat[1:M,1:M]) <- 2L
+          if(lags>1 & global_grouping == "olcl-lagwise") {
+            for (j in 1:(lags-1)) {
+              i_mat[(j*M+1):((j+1)*M),] <- i_mat[((j-1)*M+1):(j*M),] + 2L
+            }
+          }
+          if(!is.null(exogen)) {
+            i_mat[-c(1:(lags*M)),] <- max(i_mat)+1L
           }
         }
-        if(!is.null(exogen)) {
-          i_mat[-c(1:(lags*M)),] <- max(i_mat)+1L
-        }
+        
       }else if(global_grouping == "equation-wise"){
         i_mat <- matrix(
           rep(1:M, K),
@@ -2133,10 +2137,14 @@ specify_prior_phi <- function(data,
     }
     if(length(priormean)>1L){
       if(is.vector(priormean)){
-        if(length(priormean)!=M) stop("'length(priormean)' does not equal 'M'.")
+        if(length(priormean)!=M) stop("'length(priormean)' does not equal 'M' ('ncol(data)').")
         priormean <- as.vector(priormean)
         PHI0 <- matrix(0, K, M)
-        PHI0[1:M, 1:M] <- diag(priormean)
+        if(lags > 0L) {
+          PHI0[1:M, 1:M] <- diag(priormean) 
+        } else {
+          stop("'length(priormean)==ncol(data)' works only with 'lags>0'!")
+        }
       }
       if(is.matrix(priormean)){
         if(ncol(priormean)!=M) stop("'ncol(priormean)' does not equal 'M'!")
@@ -2144,9 +2152,12 @@ specify_prior_phi <- function(data,
         PHI0 <- priormean
       }
     }else if(length(priormean) == 1L){
-      priormean <- rep(priormean, M)
       PHI0 <- matrix(0, K, M)
-      PHI0[1:M, 1:M] <- diag(priormean)
+      if(lags > 0L) {
+        PHI0[1:M, 1:M] <- diag(rep(priormean, M))
+      } else if(priormean != 0) {
+        stop("A nonzero scalar 'priormean' works only with 'lags>0'! Supply a matrix instead.")
+      }
     }
     general_settings[["PHI0"]] <- PHI0
     
