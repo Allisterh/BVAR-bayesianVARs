@@ -159,9 +159,6 @@
 #'* `u_hyperparameter`: A matrix containing the posterior draws of the
 #'  hyperparameters of the conditional normal prior on U (if cholesky
 #'  decomposition for sigma is specified).
-#'* `bench`: `proc_time` object containing the run time of the sampler.
-#'* `V_prior`: An array containing the posterior draws of the variances of the
-#'  conditional normal prior on the VAR coefficients.
 #'* `facload`: A `bayesianVARs_draws` object, an array, containing draws from the
 #'  posterior distribution of the factor loadings matrix (if factor
 #'  decomposition for sigma is specified).
@@ -510,33 +507,31 @@ bvar <- function(data,
     flush.console()
   }
 
-  bench <- system.time(res <- bvar_cpp(Y,
-                                       X,
-                                       M,
-                                       Tobs,
-                                       K,
-                                       lags,
-                                       draws,
-                                       burnin,
-                                       thin,
-                                       sv_keep,
-                                       intercept,
-                                       priorIntercept,
-                                       trend,
-                                       priorTrend,
-                                       isSeason,
-                                       season,
-                                       priorSeason,
-                                       PHI0,
-                                       prior_phi[["prior_phi_cpp"]],
-                                       prior_sigma[["prior_sigma_cpp"]],
-                                       startvals,
-                                       !quiet,
-                                       expert_huge,
-                                       abs_floor
-  ))
+  res <- bvar_cpp(Y,
+                  X,
+                  M,
+                  Tobs,
+                  K,
+                  lags,
+                  draws,
+                  burnin,
+                  thin,
+                  sv_keep,
+                  intercept,
+                  priorIntercept,
+                  trend,
+                  priorTrend,
+                  isSeason,
+                  season,
+                  priorSeason,
+                  PHI0,
+                  prior_phi[["prior_phi_cpp"]],
+                  prior_sigma[["prior_sigma_cpp"]],
+                  startvals,
+                  !quiet,
+                  expert_huge,
+                  abs_floor)
 
-  res[["bench"]] <- bench
   dimnames(res[["PHI"]])[1] <- list(colnames(X))
   dimnames(res[["PHI"]])[2] <- list(colnames(Y))
 
