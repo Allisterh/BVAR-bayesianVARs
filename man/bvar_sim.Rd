@@ -21,12 +21,18 @@ bvar_sim(
   factor_idipara,
   factor_facpara,
   cholesky_U = NULL,
-  cholesky_Dpara = NULL
+  cholesky_Dpara = NULL,
+  factor_idivol = NULL,
+  factor_facvol = NULL,
+  cholesky_Dvol = NULL,
+  factor_fac = NULL
 )
 }
 \arguments{
 \item{n}{positive integer indicating the length of the series to be
-generated.}
+generated. If omitted and log-variances or factors are supplied via
+\code{factor_idivol}, \code{factor_facvol}, \code{factor_fac} or \code{cholesky_Dvol}, \code{n} is
+set to their number of rows.}
 
 \item{series}{positive integer greater or equal to 2 indicating the number
 of time-series.}
@@ -55,7 +61,8 @@ observations. If omitted, the initial observations are set to the
 unconditional mean, if possible, or set to zero else.}
 
 \item{heteroskedastic}{logical indicating whether the error term is featuring
-stochastic volatility.}
+stochastic volatility. Has no effect on log-variances that are supplied via
+\code{factor_idivol}, \code{factor_facvol} or \code{cholesky_Dvol}.}
 
 \item{sigma_type}{character, either \code{"factor"} or \code{"cholesky"}, indicating
 the specification of the error term.}
@@ -89,6 +96,24 @@ the vola of the log-variances of the "structural" errors. If omitted,
 values are generated. If \code{heteroskedastic=FALSE}, the "structural" errors
 will be iid Gaussian with zero mean and variance \code{exp(choleksy_Dpara[,1])}
 (columns 2 and 3 will then be ignored).}
+
+\item{factor_idivol}{\emph{Optional} \code{n} times \code{series} matrix of idiosyncratic
+log-variances, if \code{sigma_type="factor"}. If supplied, the idiosyncratic
+log-variances are not simulated and \code{factor_idipara} must not be specified.}
+
+\item{factor_facvol}{\emph{Optional} \code{n} times \code{factor_factors} matrix of factor
+log-variances, if \code{sigma_type="factor"}. If supplied, the factor
+log-variances are not simulated and \code{factor_facpara} must not be specified.}
+
+\item{cholesky_Dvol}{\emph{Optional} \code{n} times \code{series} matrix of log-variances of
+the "structural" errors, if \code{sigma_type="cholesky"}. If supplied, the
+log-variances are not simulated and \code{cholesky_Dpara} must not be specified.}
+
+\item{factor_fac}{\emph{Optional} \code{n} times \code{factor_factors} matrix of factors, if
+\code{sigma_type="factor"}. If supplied, neither the factors nor their
+log-variances are simulated, and \code{factor_facvol} and \code{factor_facpara} must
+not be specified. Note that the returned \code{fac} is the transpose, i.e. of
+dimension \code{factor_factors} times \code{n}.}
 }
 \value{
 An object of type \code{bayesianVARs_bvarsim}, a list containing the
@@ -101,7 +126,7 @@ following objects:
 
 If \code{sigma_type="factor"}, the list additionally contains:
 \itemize{
-\item \code{fac}: The simulated factors.
+\item \code{fac}: The \code{factor_factors} times \code{n} matrix of factors.
 \item \code{facload}: The factor loadings matrix.
 \item \code{facvol}: Latent factor log-variances of the error term.
 \item \code{facvol0}: Initial factor log-variance.
@@ -117,10 +142,22 @@ If \code{sigma_type="cholesky"} the list additionally contains:
 \item \code{Dvol0}: Initial log-variance.
 \item \code{Dpara}: The parameters of the volatility processes related to the "structural" error term.
 }
+
+Parameters and initial values of volatility processes are not returned for
+log-variances that were supplied by the user. If \code{factor_fac} was supplied,
+\code{facvol}, \code{facvol0} and \code{facpara} are not returned.
 }
 \description{
 \code{bvarsim()} generates simulated data from a VAR model.
 }
 \examples{
 sim <- bvar_sim()
+
+# Supply the log-variances instead of the parameters of the SV processes
+idivol <- matrix(-2, 100, 3)
+facvol <- matrix(rep(c(-1, 1), each = 50), 100, 1)
+sim2 <- bvar_sim(factor_idivol = idivol, factor_facvol = facvol)
+
+# Supply the factors
+sim3 <- bvar_sim(factor_fac = matrix(rnorm(100), 100, 1))
 }

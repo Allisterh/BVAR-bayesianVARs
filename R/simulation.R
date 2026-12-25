@@ -3,7 +3,9 @@
 #' `bvarsim()` generates simulated data from a VAR model.
 #'
 #' @param n positive integer indicating the length of the series to be
-#'   generated.
+#'   generated. If omitted and log-variances or factors are supplied via
+#'   `factor_idivol`, `factor_facvol`, `factor_fac` or `cholesky_Dvol`, `n` is
+#'   set to their number of rows.
 #' @param series positive integer greater or equal to 2 indicating the number
 #'   of time-series.
 #' @param lags integer greater or equal to zero indicating the order of the VAR,
@@ -23,7 +25,8 @@
 #'   observations. If omitted, the initial observations are set to the
 #'   unconditional mean, if possible, or set to zero else.
 #' @param heteroskedastic logical indicating whether the error term is featuring
-#'   stochastic volatility.
+#'   stochastic volatility. Has no effect on log-variances that are supplied via
+#'   `factor_idivol`, `factor_facvol` or `cholesky_Dvol`.
 #' @param sigma_type character, either `"factor"` or `"cholesky"`, indicating
 #'   the specification of the error term.
 #' @param factor_factors integer greater or equal to zero indicating the number
@@ -50,6 +53,20 @@
 #'   values are generated. If `heteroskedastic=FALSE`, the "structural" errors
 #'   will be iid Gaussian with zero mean and variance `exp(choleksy_Dpara[,1])`
 #'   (columns 2 and 3 will then be ignored).
+#' @param factor_idivol *Optional* `n` times `series` matrix of idiosyncratic
+#'   log-variances, if `sigma_type="factor"`. If supplied, the idiosyncratic
+#'   log-variances are not simulated and `factor_idipara` must not be specified.
+#' @param factor_facvol *Optional* `n` times `factor_factors` matrix of factor
+#'   log-variances, if `sigma_type="factor"`. If supplied, the factor
+#'   log-variances are not simulated and `factor_facpara` must not be specified.
+#' @param cholesky_Dvol *Optional* `n` times `series` matrix of log-variances of
+#'   the "structural" errors, if `sigma_type="cholesky"`. If supplied, the
+#'   log-variances are not simulated and `cholesky_Dpara` must not be specified.
+#' @param factor_fac *Optional* `n` times `factor_factors` matrix of factors, if
+#'   `sigma_type="factor"`. If supplied, neither the factors nor their
+#'   log-variances are simulated, and `factor_facvol` and `factor_facpara` must
+#'   not be specified. Note that the returned `fac` is the transpose, i.e. of
+#'   dimension `factor_factors` times `n`.
 #'
 #' @returns An object of type `bayesianVARs_bvarsim`, a list containing the
 #'   following objects:
@@ -58,7 +75,7 @@
 #'  * `PHI`: The matrix of coefficients.
 #'
 #'   If `sigma_type="factor"`, the list additionally contains:
-#'  * `fac`: The simulated factors.
+#'  * `fac`: The `n` times `factor_factors` matrix of factors.
 #'  * `facload`: The factor loadings matrix.
 #'  * `facvol`: Latent factor log-variances of the error term.
 #'  * `facvol0`: Initial factor log-variance.
@@ -72,19 +89,63 @@
 #'  * `Dvol0`: Initial log-variance.
 #'  * `Dpara`: The parameters of the volatility processes related to the "structural" error term.
 #'
+#'   Parameters and initial values of volatility processes are not returned for
+#'   log-variances that were supplied by the user. If `factor_fac` was supplied,
+#'   `facvol`, `facvol0` and `facpara` are not returned.
+#'
 #' @export
 #'
 #' @examples
 #' sim <- bvar_sim()
+#'
+#' # Supply the log-variances instead of the parameters of the SV processes
+#' idivol <- matrix(-2, 100, 3)
+#' facvol <- matrix(rep(c(-1, 1), each = 50), 100, 1)
+#' sim2 <- bvar_sim(factor_idivol = idivol, factor_facvol = facvol)
+#'
+#' # Supply the factors
+#' sim3 <- bvar_sim(factor_fac = matrix(rnorm(100), 100, 1))
 bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL, 
                      intercept = FALSE, trend = FALSE, season = FALSE,  y_init = NULL,
                      heteroskedastic = TRUE, sigma_type = c("factor", "cholesky"),
                      factor_factors = 1L, factor_facload = "sparse", factor_idipara,
                      factor_facpara, cholesky_U = NULL,
-                     cholesky_Dpara = NULL) {
+                     cholesky_Dpara = NULL, factor_idivol = NULL,
+                     factor_facvol = NULL, cholesky_Dvol = NULL,
+                     factor_fac = NULL) {
   if(series < 2L) stop("'series' must be an integer greater than or equal to 2!")
   cnY <- paste0("y", 1:series)
   sigma_type <- sigma_type[1]
+  # user-supplied latent states (log-variances and factors)
+  latent <- if(sigma_type == "factor") {
+    list(factor_idivol = factor_idivol, factor_facvol = factor_facvol,
+         factor_fac = factor_fac)
+  } else {
+    list(cholesky_Dvol = cholesky_Dvol)
+  }
+  latent <- latent[!vapply(latent, is.null, logical(1))]
+  if(missing(n) && length(latent) > 0L) n <- NROW(latent[[1]])
+  for(v in names(latent)) {
+    nc <- if(v %in% c("factor_facvol", "factor_fac")) factor_factors else series
+    if(!is.matrix(latent[[v]]) || !is.numeric(latent[[v]]) ||
+       any(dim(latent[[v]]) != c(n, nc)) || any(!is.finite(latent[[v]]))) {
+      stop("'", v, "' must be a numeric matrix of dimension c(", n, ",", nc,
+           ") without missing or infinite values!")
+    }
+  }
+  if(!is.null(latent[["factor_idivol"]]) && !missing(factor_idipara)) {
+    stop("Supply either 'factor_idivol' or 'factor_idipara', not both!")
+  }
+  if(!is.null(latent[["factor_facvol"]]) && !missing(factor_facpara)) {
+    stop("Supply either 'factor_facvol' or 'factor_facpara', not both!")
+  }
+  if(!is.null(latent[["factor_fac"]]) &&
+     (!is.null(factor_facvol) || !missing(factor_facpara))) {
+    stop("If 'factor_fac' is supplied, 'factor_facvol' and 'factor_facpara' must not be specified!")
+  }
+  if(!is.null(latent[["cholesky_Dvol"]]) && !is.null(cholesky_Dpara)) {
+    stop("Supply either 'cholesky_Dvol' or 'cholesky_Dpara', not both!")
+  }
   remainingseasons <- if(!base::isFALSE(season)) season - intercept else season
   K <- as.integer(lags*series+intercept+trend+remainingseasons)
   lags <- as.integer(lags)
@@ -162,6 +223,25 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
                                   facload = factor_facload, idipara = factor_idipara,
                                   facpara = factor_facpara, 
                                   heteroskedastic = rep(heteroskedastic, series + factor_factors))
+    if(length(latent) > 0L) {
+      # fsvsim() cannot condition on latent states: replace them and redraw
+      if(!is.null(factor_idivol)) {
+        fsv[["idivol"]] <- factor_idivol
+        fsv[["idivol0"]] <- fsv[["idipara"]] <- NULL
+      }
+      if(!is.null(factor_facvol)) {
+        fsv[["facvol"]] <- factor_facvol
+        fsv[["facvol0"]] <- fsv[["facpara"]] <- NULL
+      }
+      if(is.null(factor_fac)) {
+        fac <- draw_from_logvar(fsv[["facvol"]])
+      } else {
+        fac <- factor_fac
+        fsv[["facvol"]] <- fsv[["facvol0"]] <- fsv[["facpara"]] <- NULL
+      }
+      fsv[["fac"]] <- t(fac)
+      fsv[["y"]] <- fac %*% t(fsv[["facload"]]) + draw_from_logvar(fsv[["idivol"]])
+    }
     resi <- fsv[["y"]]
   } else if (sigma_type == "cholesky") {
     if(is.null(cholesky_U)) {
@@ -177,31 +257,35 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
       }
       U <- cholesky_U
     }
-    if(is.null(cholesky_Dpara)) {
-      Dpara <- cbind(-10, runif(series, 0.85,0.98), runif(series, .1,.3))
+    if(!is.null(cholesky_Dvol)) {
+      fsv <- list(y = draw_from_logvar(cholesky_Dvol), idivol = cholesky_Dvol)
     } else {
-      if(length(cholesky_Dpara) == 3L) {
-        Dpara <- matrix(cholesky_Dpara, series, 3, byrow = TRUE)
-      } else if (is.matrix(cholesky_Dpara)) {
-        if(!identical(dim(cholesky_Dpara), c(series, 3L))) {
-          stop("'cholesky_Dpara' must either be of length 3, or a matrix of dimension c(series,3L)!")
-        }
-        Dpara <- cholesky_Dpara        
+      if(is.null(cholesky_Dpara)) {
+        Dpara <- cbind(-10, runif(series, 0.85,0.98), runif(series, .1,.3))
       } else {
-        stop("'cholesky_Dpara' is of wrong dimensions!")
+        if(length(cholesky_Dpara) == 3L) {
+          Dpara <- matrix(cholesky_Dpara, series, 3, byrow = TRUE)
+        } else if (is.matrix(cholesky_Dpara)) {
+          if(!identical(dim(cholesky_Dpara), c(series, 3L))) {
+            stop("'cholesky_Dpara' must either be of length 3, or a matrix of dimension c(series,3L)!")
+          }
+          Dpara <- cholesky_Dpara        
+        } else {
+          stop("'cholesky_Dpara' is of wrong dimensions!")
+        }
       }
+      if(heteroskedastic) {
+        if(any(abs(Dpara[,2])>=1)) {
+          stop("All entries of the 2. column of 'cholesky_Dpara' have to be smaller than 1 in absolute values!")
+        }
+        if(any(Dpara[,3]<=0)) {
+          stop("All entries of the 3. column of 'cholesky_Dpara' have to be greater than 0!")
+        }
+      }
+      colnames(Dpara) <- c("mu", "phi", "sigma")
+      fsv <- factorstochvol::fsvsim(n = n, series = series, factors = 0L,
+                                    idipara = Dpara, heteroskedastic = rep(heteroskedastic, series))
     }
-    if(heteroskedastic) {
-      if(any(abs(Dpara[,2])>=1)) {
-        stop("All entries of the 2. column of 'cholesky_Dpara' have to be smaller than 1 in absolute values!")
-      }
-      if(any(Dpara[,3]<=0)) {
-        stop("All entries of the 3. column of 'cholesky_Dpara' have to be greater than 0!")
-      }
-    }
-    colnames(Dpara) <- c("mu", "phi", "sigma")
-    fsv <- factorstochvol::fsvsim(n = n, series = series, factors = 0L,
-                                  idipara = Dpara, heteroskedastic = rep(heteroskedastic, series))
     resi <- t(backsolve(U, t(fsv[["y"]]), transpose = TRUE))
   } else {
     stop("'sigma_type' ", sigma_type, " does not exist!")
@@ -258,7 +342,7 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
   res[["y_init"]] <- y_init
   res[["PHI"]] <- PHI
   if(sigma_type == "factor") {
-    res[["fac"]] <- fsv[["fac"]]
+    res[["fac"]] <- t(fsv[["fac"]])
     res[["facload"]] <- fsv[["facload"]]
     res[["facvol"]] <- fsv[["facvol"]]
     res[["facvol0"]] <- fsv[["facvol0"]]
@@ -275,4 +359,9 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
   }
   class(res) <- "bayesianVARs_bvarsim"
   res
+}
+
+# n times k matrix of independent N(0, exp(logvar)) draws
+draw_from_logvar <- function(logvar) {
+  matrix(rnorm(length(logvar)), nrow(logvar), ncol(logvar)) * exp(logvar/2)
 }
