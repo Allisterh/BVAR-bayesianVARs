@@ -4,7 +4,8 @@
 #'
 #' @param n positive integer indicating the length of the series to be
 #'   generated.
-#' @param series positive integer indicating the number of time-series.
+#' @param series positive integer greater or equal to 2 indicating the number
+#'   of time-series.
 #' @param lags integer greater or equal to zero indicating the order of the VAR,
 #'   i.e. number of lags.
 #' @param stable logical indicating whether it should be simulated from a stable
@@ -81,6 +82,7 @@ bvar_sim <- function(n = 200L, series = 3L, lags = 1L, stable = TRUE, PHI = NULL
                      factor_factors = 1L, factor_facload = "sparse", factor_idipara,
                      factor_facpara, cholesky_U = NULL,
                      cholesky_Dpara = NULL) {
+  if(series < 2L) stop("'series' must be an integer greater than or equal to 2!")
   cnY <- paste0("y", 1:series)
   sigma_type <- sigma_type[1]
   remainingseasons <- if(!base::isFALSE(season)) season - intercept else season
