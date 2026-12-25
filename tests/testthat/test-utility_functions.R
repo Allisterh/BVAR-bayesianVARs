@@ -44,6 +44,10 @@ test_that("vcov.bayesianVARs_bvar", {
   mod2 <- bvar(data2, draws = 5L, burnin = 0L, sv_keep = "all",
                quiet = TRUE)
   expect_no_error(vcov(mod2))
+  # check labels, lags = 1, hence shift rownames of data by 1
+  expect_identical(dimnames(vcov(mod))[[1]], rownames(data)[-1])
+  expect_identical(dimnames(vcov(mod, t = 3:4))[[1]], rownames(data)[4:5])
+  expect_identical(dimnames(vcov(mod_lightweight))[[1]], tail(rownames(data),1))
 })
 
 test_that("summary.bayesianVARs_draws", {
