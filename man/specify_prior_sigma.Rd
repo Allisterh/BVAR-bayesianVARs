@@ -243,7 +243,7 @@ shape parameter of the inverse gamma prior on the global scales.
 scale parameter of the inverse gamma prior on the global scales.
 Expert option would be to set the scale parameter proportional to NG_a. E.g.
 in the case where a discrete hyperprior for NG_a is chosen, a desired
-proportion of let's say 0.2 is achieved by setting NG_c="0.2a" (character
+proportion of let's say 0.2 is achieved by setting NG_c="0.2*a" (character
 input!). \code{cholesky_NG_c} has only to be specified if
 \code{cholesky_U_prior="NG"}.}
 

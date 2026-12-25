@@ -22,6 +22,9 @@
 \arguments{
 \item{object}{A \code{bayesianVARs_bvar} object, obtained from \code{\link[=bvar]{bvar()}}.}
 
+\item{exogen}{Matrix of future values of the exogenous variables if 'object'
+inherits class \code{bayesianVARs_bvarx}. Must have exactly \code{max(ahead)} rows.}
+
 \item{ahead}{Integer vector (or coercible to such), indicating the number of
 steps ahead at which to predict.}
 

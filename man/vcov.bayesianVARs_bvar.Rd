@@ -11,7 +11,9 @@ a VAR model}
 \item{object}{An object of class \code{bayesianVARs_bvar} obtained via \code{\link[=bvar]{bvar()}}.}
 
 \item{t}{Vector indicating which points in time should be extracted, defaults
-to all.}
+to all. Refers to the rows of \code{object$Y}, i.e. the data without the first
+\code{lags} observations. If \code{sv_keep="last"}, only \code{t=1} (the last observation)
+is available.}
 
 \item{...}{Currently ignored.}
 }
