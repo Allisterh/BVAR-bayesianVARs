@@ -67,14 +67,12 @@ summary.bayesianVARs_bvar <- function(object, quantiles = c(0.025, 0.25, 0.5, 0.
                                       digits = 3L, ...){
   digits <- as.integer(digits)
   if(digits<0) stop("'digits' must be an integer greater than or equal to zero!")
-  PHImedian <- round(apply(object$PHI, 1:2, stats::median), digits = digits)
-  PHIquantiles <- round(apply(object$PHI, 1:2, stats::quantile, quantiles), digits = digits)
-  PHIiqr <- round(apply(object$PHI, 1:2, stats::IQR), digits = digits)
-
-  out <- list(PHImedian = PHImedian,
-              PHIquantiles = PHIquantiles,
-              PHIiqr = PHIiqr
-  )
+  out <- list()
+  if(nrow(object[["PHI"]])>0) {
+    out[["PHImedian"]] <- round(apply(object$PHI, 1:2, stats::median), digits = digits)
+    out[["PHIquantiles"]] <- round(apply(object$PHI, 1:2, stats::quantile, quantiles), digits = digits)
+    out[["PHIiqr"]] <- round(apply(object$PHI, 1:2, stats::IQR), digits = digits)  
+  }
 
   if(object[["config"]][["prior_sigma"]][["prior_sigma_cpp"]][["type"]] == "cholesky"){
     Umedian <- Uiqr <- diag(1, nrow = ncol(object$Y))
@@ -84,18 +82,20 @@ summary.bayesianVARs_bvar <- function(object, quantiles = c(0.025, 0.25, 0.5, 0.
     Uquantiles <- round(apply(object$U, 1, stats::quantile, quantiles), digits = digits)
     Uiqr[upper.tri(Uiqr)] <- round(apply(object$U, 1, stats::IQR), digits = digits)
 
-    out$Umedian <- Umedian
-    out$Uquantiles <- Uquantiles
-    out$Uiqr <- Uiqr
+    out[["Umedian"]] <- Umedian
+    out[["Uquantiles"]] <- Uquantiles
+    out[["Uiqr"]] <- Uiqr
   }else if(object[["config"]][["prior_sigma"]][["prior_sigma_cpp"]][["type"]] == "factor"){
     factors <- dim(object$facload)[2]
-    out[["facloadmedian"]] <- round(apply(object[["facload"]], 1:2, stats::median), digits = digits)
-    rownames(out[["facloadmedian"]]) <- colnames(object$Y)
-    colnames(out[["facloadmedian"]]) <- paste0("factor", 1:factors)
-    out[["facloadquantiles"]] <- round(apply(object[["facload"]], 1:2, stats::quantile, quantiles), digits = digits)
-    out[["facloadiqr"]] <- round(apply(object[["facload"]], 1:2, stats::IQR), digits = digits)
-    rownames(out[["facloadiqr"]]) <- colnames(object$Y)
-    colnames(out[["facloadiqr"]]) <- paste0("factor", 1:factors)
+    if(factors>0){
+      out[["facloadmedian"]] <- round(apply(object[["facload"]], 1:2, stats::median), digits = digits)
+      rownames(out[["facloadmedian"]]) <- colnames(object$Y)
+      colnames(out[["facloadmedian"]]) <- paste0("factor", 1:factors)
+      out[["facloadquantiles"]] <- round(apply(object[["facload"]], 1:2, stats::quantile, quantiles), digits = digits)
+      out[["facloadiqr"]] <- round(apply(object[["facload"]], 1:2, stats::IQR), digits = digits)
+      rownames(out[["facloadiqr"]]) <- colnames(object$Y)
+      colnames(out[["facloadiqr"]]) <- paste0("factor", 1:factors) 
+    }
   }
 
   out$sigma_type <- object[["config"]][["prior_sigma"]][["prior_sigma_cpp"]][["type"]]
@@ -186,7 +186,9 @@ coef.bayesianVARs_bvar <- function(object, ...){
 #'
 #' @param object An object of class `bayesianVARs_bvar` obtained via [`bvar()`].
 #' @param t Vector indicating which points in time should be extracted, defaults
-#'   to all.
+#'   to all. Refers to the rows of `object$Y`, i.e. the data without the first
+#'   `lags` observations. If `sv_keep="last"`, only `t=1` (the last observation)
+#'   is available.
 #' @param ... Currently ignored.
 #'
 #' @return An array of class `bayesianVARs_draws` of dimension \eqn{T \times M
@@ -210,12 +212,9 @@ vcov.bayesianVARs_bvar <- function(object, t = seq_len(nrow(object$logvar)), ...
   Tobs <- length(t)
   nsave <- dim(object$PHI)[3]
 
-  dates <- t
-
-  if(!is.null(rownames(object$Y)) & !is.null(dates)){
-    dates <- tryCatch(as.Date(rownames(object$Yraw)[dates]),
-                      error = function(e) dates)
-  }
+  dates <- rownames(object$Y)
+  if(is.null(dates)) dates <- seq_len(nrow(object$Y))
+  dates <- tail(dates, nrow(object$logvar))[t]
 
   out <- vcov_cpp(object[["config"]][["prior_sigma"]][["prior_sigma_cpp"]][["type"]] == "factor",
                   object$facload,
@@ -367,7 +366,7 @@ fitted.bayesianVARs_bvar <- function(object, error_term = TRUE, ...){
 residuals.bayesianVARs_bvar <- function(object, ...) {
 	yh <- fitted(object, ...)
 	out <- list(
-	  resids = yh$fitted - rep(object$Y, object$config$draws),
+	  resids = yh$fitted - rep(object$Y, dim(yh[["fitted"]])[3]),
 	  Ydim = dim(object$Yraw),
 	  Ydimnames = dimnames(object$Yraw)
 	)
@@ -924,7 +923,7 @@ validate_baysesianVARs_prior_sigma <- function(x) {
 #'  scale parameter of the inverse gamma prior on the global scales.
 #'  Expert option would be to set the scale parameter proportional to NG_a. E.g.
 #'  in the case where a discrete hyperprior for NG_a is chosen, a desired
-#'  proportion of let's say 0.2 is achieved by setting NG_c="0.2a" (character
+#'  proportion of let's say 0.2 is achieved by setting NG_c="0.2*a" (character
 #'  input!). `cholesky_NG_c` has only to be specified if
 #'  `cholesky_U_prior="NG"`.
 #'@param cholesky_SSVS_c0 single positive number indicating the (unscaled)
@@ -2863,6 +2862,10 @@ predict.bayesianVARs_bvar <- function(object, exogen = NULL, ahead = 1L, each = 
       if(!quiet){
         cat("Using the remaining ", dim(object$PHI)[3]," stable posterior draws for prediction!\n", sep = "") 
       }
+    } else {
+      if(!quiet & stable_lim != 1) {
+        cat("Ignoring value of 'stable_lim', because object is already of class 'bayesianVARs_bvar_stable'!\n") 
+      }
     }
   }
 
@@ -2873,9 +2876,12 @@ predict.bayesianVARs_bvar <- function(object, exogen = NULL, ahead = 1L, each = 
   variables <- colnames(object$Y)
   M <- ncol(object$Y)
   # extract sv parameters
-  sv_mu <- matrix(object[["sigma_para"]][["sv_para"]][1,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
-  sv_phi <- matrix(object[["sigma_para"]][["sv_para"]][2,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
-  sv_sigma <- matrix(object[["sigma_para"]][["sv_para"]][3,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
+  sv_mu <- sv_phi <- sv_sigma <- matrix(0,0,0)
+  if(length(sv_indicator)>0){
+    sv_mu <- matrix(object[["sigma_para"]][["sv_para"]][1,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
+    sv_phi <- matrix(object[["sigma_para"]][["sv_para"]][2,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
+    sv_sigma <- matrix(object[["sigma_para"]][["sv_para"]][3,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3]) 
+  }
   # extract current state of logvariance (in case of homoscedasticity one could pick any, since constant...)
   sv_h_T <- object$logvar[dim(object$logvar)[1],,]
   Y_last_p <- numeric()
