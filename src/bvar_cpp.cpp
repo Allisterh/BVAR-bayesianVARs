@@ -103,7 +103,7 @@ List bvar_cpp(const arma::mat& Y,
   arma::vec b(b_in.begin(), b_in.length(), false);
   // c: scale parameter of InverseGamma prior on (semi global) local scales (NG only, for R2D2 c=0.5*a)
   NumericVector c_in = priorPHI_in["c"];
-  arma::vec c(c_in.begin(), c_in.length(), false);
+  arma::vec c = c_in; //(c_in.begin(), c_in.length(), false); if crela the advanced constructor would change R object prior_phi in place
   
   // a_vec holds support points of discrete prior on a
   NumericVector a_vec_in = priorPHI_in["a_vec"]; 
