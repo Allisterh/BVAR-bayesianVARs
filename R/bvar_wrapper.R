@@ -309,7 +309,7 @@ bvar <- function(data,
     }
   }
   
-  if(is.logical(prior_trend)){
+  if(is.logical(prior_trend) | all(prior_trend == 0)){
     if(any(prior_trend == TRUE)){
       stop(paste0("Argument 'prior_trend' must be one of 'FALSE', a single numeric greater than 0, or a vector of length M."))
     }
@@ -332,7 +332,7 @@ bvar <- function(data,
     trend <- TRUE
   }
   
-  if(is.numeric(prior_trend)){
+  if(trend){
     X <- cbind(X,(lags+1):Traw)
     colnames(X)[ncol(X)] <- c("trend")
   }
@@ -544,6 +544,7 @@ bvar <- function(data,
   res[["Y"]] <- Y
   res[["X"]] <- X
   res[["Yraw"]] <- Y_tmp
+  res[["exogen"]] <- exogen
   res[["Traw"]] <- Traw
   res[["datamat"]] <- data.frame(cbind(Y, X))
   res[["config"]] <- list(draws = draws, burnin = burnin, thin = thin,
@@ -612,6 +613,7 @@ update_bvar <- function(object, draws = 1000L, quiet = FALSE) {
     stop("'object' must be of type 'bayesianVARs_bvar', see '?bvar()'!")
   }
   data <- object[["Yraw"]]
+  exogen <- object[["exogen"]]
   p <- object[["config"]][["lags"]]
   thin <- object[["config"]][["thin"]]
   prior_intercept <- object[["config"]][["prior_intercept"]]
@@ -623,7 +625,7 @@ update_bvar <- function(object, draws = 1000L, quiet = FALSE) {
   sv_keep <- object[["config"]][["sv_keep"]]
   expert_huge <- object[["config"]][["expert_huge"]]
   abs_floor <- object[["config"]][["abs_floor"]]
-  res <- bvar(data = data, lags = p, draws = draws, burnin = 0L, thin = thin,
+  res <- bvar(data = data, exogen = exogen, lags = p, draws = draws, burnin = 0L, thin = thin,
               prior_intercept = prior_intercept, prior_trend = prior_trend,
               season = season, prior_season = prior_season, prior_phi = prior_phi,
               prior_sigma = prior_sigma, sv_keep = sv_keep, expert_huge = expert_huge,
