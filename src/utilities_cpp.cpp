@@ -47,9 +47,13 @@ void build_sigma(arma::mat& Sigma, arma::mat& Sigma_chol, const bool& factor,
                  const int& factors, const int& m, const arma::vec u,
                  const bool& return_chol){
   if(factor){
-    Sigma = facload;
-    Sigma.each_row() %= arma::exp(logvar_t.subvec(m,m+factors-1)/2);
-    Sigma = Sigma*Sigma.t();
+    if(factors>0){
+      Sigma = facload;
+      Sigma.each_row() %= arma::exp(logvar_t.subvec(m,m+factors-1)/2);
+      Sigma = Sigma*Sigma.t();  
+    } else {
+      Sigma.zeros(m,m);
+    }
     Sigma.diag() += arma::exp(logvar_t.subvec(0,m-1));
     if(return_chol){
       Sigma_chol = arma::chol(Sigma, "upper");
