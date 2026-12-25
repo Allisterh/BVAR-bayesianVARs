@@ -14,10 +14,15 @@
 )
 }
 \arguments{
-\item{x}{An object of class \code{bayesianVARs_bvar} obtained via \code{\link[=bvar]{bvar()}}.}
+\item{x}{An object of class \code{bayesianVARs_bvar} obtained via \code{\link[=bvar]{bvar()}} or
+\code{\link[=stable_bvar]{stable_bvar()}}.}
 
-\item{predictions}{Optional array of out of sample predictions, e.g. obtained
-via \code{\link[=predict.bayesianVARs_bvar]{predict.bayesianVARs_bvar()}}.}
+\item{predictions}{Optional object of class \code{bayesianVARs_predict} containing
+draws from the posterior predictive distribution, obtained via
+\code{\link[=predict.bayesianVARs_bvar]{predict.bayesianVARs_bvar()}} with \code{simulate_predictive=TRUE}. Note that,
+by default (\code{stable=TRUE}), predictions are based only on those posterior
+draws that fulfill the 'stable' criterion, whereas the in-sample intervals
+are based on all posterior draws in \code{x}.}
 
 \item{quantiles}{numeric vector indicating which quantiles to plot.}
 

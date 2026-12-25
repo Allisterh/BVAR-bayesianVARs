@@ -28,7 +28,8 @@ bvar_sim(
 \item{n}{positive integer indicating the length of the series to be
 generated.}
 
-\item{series}{positive integer indicating the number of time-series.}
+\item{series}{positive integer greater or equal to 2 indicating the number
+of time-series.}
 
 \item{lags}{integer greater or equal to zero indicating the order of the VAR,
 i.e. number of lags.}
