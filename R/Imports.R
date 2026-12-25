@@ -1,8 +1,8 @@
 #' @useDynLib bayesianVARs, .registration = TRUE
 #' @importFrom Rcpp sourceCpp
 #' @importFrom GIGrvg rgig
-#' @importFrom stats rnorm dnorm rgamma embed cor ts.plot fitted quantile sd
-#' @importFrom utils flush.console
+#' @importFrom stats rnorm dnorm rgamma embed cor ts.plot fitted quantile sd runif rbinom
+#' @importFrom utils flush.console head tail
 #' @importFrom MASS mvrnorm
 #' @importFrom stochvol svsample
 #' @importFrom factorstochvol fsvsim

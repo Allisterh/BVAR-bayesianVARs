@@ -62,11 +62,17 @@ importFrom(stats,
   embed,
   fitted,
   quantile,
+  rbinom,
   rgamma,
   rnorm,
+  runif,
   sd,
   ts.plot
 )
 importFrom(stochvol,svsample)
-importFrom(utils,flush.console)
+importFrom(utils,
+  flush.console,
+  head,
+  tail
+)
 useDynLib(bayesianVARs, .registration = TRUE)
