@@ -467,17 +467,22 @@ plot.bayesianVARs_residuals <- function(x,
 #' Visualization of in-sample fit. Can also be used to display prediction
 #' intervals of future values.
 #'
-#' @param x An object of class `bayesianVARs_bvar` obtained via [`bvar()`].
-#' @param predictions Optional array of out of sample predictions, e.g. obtained
-#'   via [`predict.bayesianVARs_bvar()`].
+#' @param x An object of class `bayesianVARs_bvar` obtained via [`bvar()`] or
+#'   [`stable_bvar()`].
+#' @param predictions Optional object of class `bayesianVARs_predict` containing
+#'   draws from the posterior predictive distribution, obtained via
+#'   [`predict.bayesianVARs_bvar()`] with `simulate_predictive=TRUE`. Note that,
+#'   by default (`stable=TRUE`), predictions are based only on those posterior
+#'   draws that fulfill the 'stable' criterion, whereas the in-sample intervals
+#'   are based on all posterior draws in `x`.
 #' @param quantiles numeric vector indicating which quantiles to plot.
 #' @param dates optional vector of dates for labelling the x-axis. The default
 #'   values is `NULL`; in this case, the axis will be labeled with numbers.
 #' @param n_col integer indicating the number of columns to use for plotting.
 #' @param ... Currently ignored!
 #' @seealso Other plotting [`plot.bayesianVARs_fitted()`],
-#' [`plot.bayesianVARs_predict()`], [`pairs.bayesianVARs_predict()`],
-#' [`posterior_heatmap()`].
+#'   [`plot.bayesianVARs_predict()`], [`pairs.bayesianVARs_predict()`],
+#'   [`posterior_heatmap()`].
 #' @return Returns `x` invisibly.
 #' @export
 #'
@@ -519,10 +524,13 @@ plot.bayesianVARs_bvar <- function(x, predictions = NULL,
     dates <- as.character(1:(nr_observed+nr_outsample))
   }
 
-  fitted_plus_predictions <- array(as.numeric(NA), c(nrow(fit$fitted)+nr_outsample, ncol(x$Yraw), dim(fit$fitted)[3]))
-  fitted_plus_predictions[1:nrow(fit$fitted),,] <- fit$fitted
+  n_fit <- dim(fit$fitted)[3]
+  n_pred <- if(!is.null(predictions)) dim(predictions)[3] else 0L
+  
+  fitted_plus_predictions <- array(as.numeric(NA), c(nrow(fit$fitted)+nr_outsample, ncol(x$Yraw), max(n_fit, n_pred)))
+  fitted_plus_predictions[1:nrow(fit$fitted),,1:n_fit] <- fit$fitted
   if(!is.null(predictions)){
-    fitted_plus_predictions[(nrow(fit$fitted)+1):(nrow(fit$fitted)+nr_outsample),,1:(dim(predictions)[3])] <- predictions
+    fitted_plus_predictions[(nrow(fit$fitted)+1):(nrow(fit$fitted)+nr_outsample),,1:n_pred] <- predictions
   }
 
   plot_predvals(fitted_plus_predictions, quantiles, observed = x$Yraw, colnames(x$Yraw),
