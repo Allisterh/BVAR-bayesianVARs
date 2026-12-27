@@ -55,7 +55,7 @@ test_that("bvar_sim() uses supplied factors", {
   sim <- bvar_sim(lags = 0L, factor_factors = 2L, factor_facload = facload,
                   factor_idivol = matrix(-200, n, 3), factor_fac = fac)
   expect_equal(unname(sim$y), fac %*% t(facload))
-  expect_identical(sim$fac, t(fac))
+  expect_identical(sim$fac, fac)
   expect_null(sim$facvol)
   expect_null(sim$facvol0)
   expect_null(sim$facpara)

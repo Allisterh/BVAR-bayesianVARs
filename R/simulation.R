@@ -65,8 +65,7 @@
 #' @param factor_fac *Optional* `n` times `factor_factors` matrix of factors, if
 #'   `sigma_type="factor"`. If supplied, neither the factors nor their
 #'   log-variances are simulated, and `factor_facvol` and `factor_facpara` must
-#'   not be specified. Note that the returned `fac` is the transpose, i.e. of
-#'   dimension `factor_factors` times `n`.
+#'   not be specified.
 #'
 #' @returns An object of type `bayesianVARs_bvarsim`, a list containing the
 #'   following objects:

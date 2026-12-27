@@ -112,8 +112,7 @@ log-variances are not simulated and \code{cholesky_Dpara} must not be specified.
 \item{factor_fac}{\emph{Optional} \code{n} times \code{factor_factors} matrix of factors, if
 \code{sigma_type="factor"}. If supplied, neither the factors nor their
 log-variances are simulated, and \code{factor_facvol} and \code{factor_facpara} must
-not be specified. Note that the returned \code{fac} is the transpose, i.e. of
-dimension \code{factor_factors} times \code{n}.}
+not be specified.}
 }
 \value{
 An object of type \code{bayesianVARs_bvarsim}, a list containing the
@@ -126,7 +125,7 @@ following objects:
 
 If \code{sigma_type="factor"}, the list additionally contains:
 \itemize{
-\item \code{fac}: The \code{factor_factors} times \code{n} matrix of factors.
+\item \code{fac}: The \code{n} times \code{factor_factors} matrix of factors.
 \item \code{facload}: The factor loadings matrix.
 \item \code{facvol}: Latent factor log-variances of the error term.
 \item \code{facvol0}: Initial factor log-variance.
