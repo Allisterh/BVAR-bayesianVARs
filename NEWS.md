@@ -1,9 +1,11 @@
 # bayesianVARs (development version)
 
-* new feature: possibility of including trend and seasonal dummy variables in `bvar()`.
+* new feature: possibility of adding exogenous variables in `bvar()` and related methods, e.g. `predict`.
+* new feature: possibility of including trend and seasonal dummy variables in `bvar()` and related methods, e.g. `predict`.
 * new feature: `update_bvar()` updates MCMC-chain from existing `bayesianVARs_bvar`-object.
 * new feature: `bvar(..., prior_phi)` with `prior_phi <- specify_prior_phi(..., stable=TRUE)` samples from the posterior under a prior restricted to the 'stable' parameter space.
 * new feature: possibility of estimating a VAR(0) (VAR with zero lags) and of specifying 0 factors for the factor error specification.
+* new feature: `bvar_sim()` generates simulated data from a VAR model.
 * improved robustness of sampling algorithms, especially the sampling from the full conditional multivariate normal posterior of the coefficients (smarter inversion of precision)
   * for the rare case that the algorithm still fails, `bvar(..., abs_floor)` can be increased to prevent numerical issues if heave shrinkage is enforced.
 * new tests
